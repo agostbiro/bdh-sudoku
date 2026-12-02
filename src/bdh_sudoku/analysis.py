@@ -1,8 +1,8 @@
 """The calculations of the results and of the error analysis.
 
-All functions return only totals, and no result of one puzzle. If all 81 cells of its answer at the
-last saved point are correct, the model solves a puzzle. If not, the puzzle is a failure. The error
-analysis uses only random puzzles.
+All functions return only totals, and no result for each puzzle. If all 81 cells of its answer at
+the last saved point are correct, the model solves a puzzle. If not, the puzzle is a failure. The
+error analysis uses only random puzzles.
 
 Margins
     All 95% margins come from 2,000 samples. Each sample draws the solution grids of the scored
@@ -19,15 +19,11 @@ Conclusions
     conclusion only if it is clear in both and has the same value. If it is not clear in one of
     them, the result of the comparison is "not clear".
 
-Small groups
-    The result of a group with one puzzle is the result of this puzzle. Thus no table has such a
-    group, also not as the difference of two groups. All tables by source use the same rows. They
-    come from the numbers of puzzles of each source in the two held-out sets and in the fixed
-    training sample, so they do not change with the scores (see `public_rows`). A source with one
-    puzzle joins a source of the same score groups, or else a source that shares a score group. A
-    bin of a different feature has at least `SMALLEST_BIN` puzzles, if there are enough puzzles. A
-    bin of the confidence with one puzzle joins the next bin with puzzles. An edge of a bin does
-    not separate one puzzle from the 5% with the lowest confidence.
+Rows and bins
+    Each source has its own row in the tables by source (see `bdh_sudoku.results.table_rows`). The
+    conclusion about the sources uses only the rows with at least `SMALLEST_BIN` random puzzles in
+    each held-out set. A bin of a different feature has at least `SMALLEST_BIN` puzzles, if there
+    are enough puzzles. Thus the source conclusion and these bins do not use very few puzzles.
 """
 
 import dataclasses
@@ -58,7 +54,10 @@ CONCLUSIONS = {
         "The first saved point where at least half of the puzzles with a correct answer had one",
     ),
     "breaks_a_rule": (4, "More than half of the failures break a Sudoku rule"),
-    "source": (5, "The source with the highest error rate"),
+    "source": (
+        5,
+        "The row of sources with the highest error rate",
+    ),
     "clues": (5, "The mean clue count of the failures, compared with the solved puzzles"),
     "rating": (5, "The mean rating of the failures, compared with the solved puzzles"),
     "grid_puzzles": (
@@ -147,8 +146,7 @@ class Scored:
     `correct` (saved points, n) is True for each correct answer. `answers` (n, 81) and `confidences`
     (n) are from the last saved point. `before` (n, 81) has the answers at the saved point before
     it. `rows` has the row numbers of the puzzles in `train.csv`. `grid_puzzles` is the number of
-    puzzles on the solution grid of each puzzle in `train.csv`. `source_classes` has the score
-    groups of each source, for example `("forum_hardest",)`.
+    puzzles on the solution grid of each puzzle in `train.csv`.
     """
 
     passes: list[int]
@@ -164,7 +162,6 @@ class Scored:
     ratings: np.ndarray
     sources: np.ndarray
     source_names: list[str]
-    source_classes: list[tuple]
 
     @property
     def failures(self):
@@ -269,42 +266,6 @@ def wrong_answers(scored):
 # ---- Questions 5 to 7 ----
 
 
-def source_rows(*counts, classes=None, smallest=2):
-    """Return the sources in each row of a table.
-
-    Each array of `counts` has the number of puzzles of each source in one group. Each source has
-    its own row. But if a row has puzzles, and fewer than `smallest` in a group, it joins the next
-    smallest row with puzzles in this group. If `classes` gives the score groups of each source,
-    such a row first tries the rows of the same score groups, and then the rows that share a score
-    group.
-    """
-    classes = classes or [()] * len(counts[0])
-    rows = [[source] for source in range(len(counts[0]))]
-
-    def groups(row):
-        return {classes[source] for source in row}
-
-    for group in counts:
-
-        def puzzles(row, group=group):
-            return sum(int(group[source]) for source in row)
-
-        while small := [row for row in rows if 0 < puzzles(row) < smallest]:
-            row = small[0]
-            others = [other for other in rows if other is not row and puzzles(other) > 0]
-            same = [other for other in others if groups(other) == groups(row)]
-            shared = [
-                other
-                for other in others
-                if set().union(*groups(other)) & set().union(*groups(row))
-            ]
-            if not others:
-                break  # The group has too few puzzles.
-            other = min(same or shared or others, key=puzzles)
-            rows = [r for r in rows if r is not row and r is not other] + [sorted(row + other)]
-    return sorted(rows)
-
-
 def feature_bins(values, failures):
     """Return the puzzles and the failures of each bin of a feature, from low to high values.
 
@@ -332,22 +293,12 @@ def feature_bins(values, failures):
     ]
 
 
-def public_rows(populations, classes):
-    """Return the rows of all tables by source (see "Small groups").
-
-    Each array of `populations` has the source of each puzzle of one population: the random puzzles
-    of each held-out set and the fixed training sample. `classes` has the score groups of each
-    source.
-    """
-    counts = [np.bincount(sources, minlength=len(classes)) for sources in populations]
-    return source_rows(*counts, classes=classes)
-
-
 def features(scored, rows):
     """Question 5: count the puzzles and the failures for the values of each feature.
 
-    `rows` gives the sources of each row (see `public_rows`). The ratings and the numbers of puzzles
-    on a grid use the bins that start at 0, 1, 2, 4, 8 and so on. The function can join small bins.
+    `rows` gives the sources of each row (see `bdh_sudoku.results.table_rows`). The ratings and the
+    numbers of puzzles on a grid use the bins that start at 0, 1, 2, 4, 8 and so on. The function
+    can join small bins.
     """
     names, failures = scored.source_names, scored.failures
     puzzles = np.bincount(scored.sources, minlength=len(names))
@@ -453,7 +404,7 @@ def share_gap(training, training_grids, held_out, held_out_grids):
 def generalization_gap(training, held_out, rows):
     """Question 8: compare the solved shares of the training puzzles and the held-out puzzles.
 
-    Both values are `Scored`. `rows` gives the sources of each row (see `public_rows`). Return the
+    Both values are `Scored`. `rows` gives the sources of each row (see `features`). Return the
     comparison, and the conclusion for all sources together.
     """
 
@@ -495,10 +446,8 @@ def failures_in_lowest(failures, weights):
 def confidence(scored):
     """Question 9: compare the confidence with the solved puzzles.
 
-    The 10 bins have equal widths from 0 to 1, and the last bin includes 1. A bin with one puzzle
-    joins the next bin with puzzles, and the empty bins between them. If the edge between two bins
-    is one puzzle from the end of the 5% with the lowest confidence, the two bins join. `first` and
-    `last` give the ends of each bin. If the 5% are one puzzle, their failures are not public.
+    The 10 bins have equal widths from 0 to 1, and the last bin includes 1. `first` and `last` give
+    the ends of each bin.
     """
     solved = ~scored.failures
     failures = scored.failures[lowest_confidence(scored)]
@@ -506,38 +455,22 @@ def confidence(scored):
     # A confidence has the type float32. Thus this product is exact.
     numbers = (scored.confidences.astype(np.float64) * CONFIDENCE_BINS).astype(int)
     numbers = np.minimum(numbers, CONFIDENCE_BINS - 1)  # The last bin includes 1.
-    counts = np.bincount(numbers, minlength=CONFIDENCE_BINS)
-    bins = [[number] for number in range(CONFIDENCE_BINS)]
-    while True:
-        sizes = [int(counts[b].sum()) for b in bins]
-        edges = np.cumsum(sizes)[:-1]  # The puzzles before each edge.
-        near = [i for i, edge in enumerate(edges) if abs(edge - count) == 1]
-        single = [i for i, size in enumerate(sizes) if size == 1]
-        with_puzzles = [i for i, size in enumerate(sizes) if size and single and i != single[0]]
-        if near:
-            first, last = near[0], near[0] + 1
-        elif single and with_puzzles:
-            later = [i for i in with_puzzles if i > single[0]]
-            first, last = sorted((single[0], later[0] if later else with_puzzles[-1]))
-        else:
-            break
-        bins[first : last + 1] = [sum(bins[first : last + 1], [])]
     rows = []
-    for numbers_of_bin in bins:
-        in_bin = np.isin(numbers, numbers_of_bin)
+    for number in range(CONFIDENCE_BINS):
+        in_bin = numbers == number
         mean = None
         if in_bin.any():
             mean = float(scored.confidences[in_bin].mean(dtype=np.float64))
         rows.append(
             {
-                "first": numbers_of_bin[0] / CONFIDENCE_BINS,
-                "last": (numbers_of_bin[-1] + 1) / CONFIDENCE_BINS,
+                "first": number / CONFIDENCE_BINS,
+                "last": (number + 1) / CONFIDENCE_BINS,
                 "puzzles": int(in_bin.sum()),
                 "mean_confidence": mean,
                 "solved": int(solved[in_bin].sum()),
             }
         )
-    lowest = {"puzzles": count, "failures": found if count > 1 else None}
+    lowest = {"puzzles": count, "failures": found}
     return {"bins": rows, "lowest": lowest, "failures": int(failures.sum())}
 
 
@@ -547,9 +480,9 @@ def confidence(scored):
 class Conclusions:
     """This class finds the conclusions of one error analysis, but not the conclusion `gap`.
 
-    `rows` gives the sources of each public row (see `public_rows`). By default, each source has its
-    own row. The conclusion about the source uses only the rows with at least `SMALLEST_BIN` puzzles
-    in this set.
+    `rows` gives the sources of each row (see `features`). By default, each source has its own row.
+    The conclusion about the source uses only the rows with at least `SMALLEST_BIN` puzzles in this
+    set.
     """
 
     def __init__(self, scored, rows=None):
@@ -576,12 +509,15 @@ class Conclusions:
         }
         self.changed = later_wrong(scored.correct).any(axis=0)
         self.first = first_point(scored.correct)
-        # The row number puts puzzles with the same confidence in order. The reverse order shows if
-        # a conclusion depends on this order.
-        self.orders = [lowest_confidence(scored), np.lexsort((-scored.rows, scored.confidences))]
+        # Among the puzzles with the same confidence, these two orders put the failures first and
+        # last. If the two answers are different, the order of equal confidences changes the answer.
+        self.orders = [
+            np.lexsort((~failures, scored.confidences)),
+            np.lexsort((failures, scored.confidences)),
+        ]
         names = scored.source_names
         counts = np.bincount(scored.sources, minlength=len(names))
-        rows = rows or [[source] for source in range(len(names))]
+        rows = [[source] for source in range(len(names))] if rows is None else rows
         rows = [row for row in rows if counts[row].sum() >= SMALLEST_BIN]
         self.row_names = [" and ".join(names[source] for source in row) for row in rows]
         # The puzzles of the smaller rows are in no row of this conclusion (the number -1).
@@ -633,12 +569,8 @@ class Conclusions:
             lowest, count = failures_in_lowest(failures[order], weights[order])
             # Compare the failure rates: lowest / count and failure_count / N. They are exact.
             answers.add(bool(lowest * int(weights.sum()) > failure_count * count))
-        # If the order of equal confidences changes the answer, there is no value. If the 5% are
-        # one puzzle, the answer is the result of this puzzle. Then there is also no value.
-        single = -(-int(weights.sum()) // LOWEST) < 2
-        result["confidence"] = (
-            answers.pop() if failure_count and len(answers) == 1 and not single else None
-        )
+        # If the order of equal confidences changes the answer, there is no value.
+        result["confidence"] = answers.pop() if failure_count and len(answers) == 1 else None
         return result
 
     def failures_share_grids(self, weights):
@@ -672,15 +604,16 @@ class Conclusions:
 def error_analysis(scored, rows, training=None, conclusion_rows=None):
     """Return the results and the conclusions of the questions 1 to 6, 8 and 9.
 
-    `scored` has the held-out puzzles. `rows` gives the sources of each public row (see
-    `public_rows`). `training` has the training puzzles of the same model. If it is None, there is
-    no result for question 8. `conclusion_rows` are the rows of the source conclusion. Both sets
-    of puzzles use the same rows. By default, they are `rows`.
+    `scored` has the held-out puzzles. `rows` gives the sources of each row (see `features`).
+    `training` has the training puzzles of the same model. If it is None, there is no result for
+    question 8. `conclusion_rows` are the rows of the source conclusion. Both sets of puzzles use
+    the same rows. By default, they are `rows`.
     """
     gap, gap_conclusion = None, {"value": None, "clear": False}
     if training is not None:
         gap, gap_conclusion = generalization_gap(training, scored, rows)
-    conclusions = Conclusions(scored, conclusion_rows or rows).all() | {"gap": gap_conclusion}
+    rows_of_conclusion = rows if conclusion_rows is None else conclusion_rows
+    conclusions = Conclusions(scored, rows_of_conclusion).all() | {"gap": gap_conclusion}
     return {
         "puzzles": len(scored.rows),
         "settled": settled_failures(scored),
@@ -695,11 +628,6 @@ def error_analysis(scored, rows, training=None, conclusion_rows=None):
     }
 
 
-def shared_source(first, second):
-    """Return True if two rows of sources share a source."""
-    return bool(set(first.split(" and ")) & set(second.split(" and ")))
-
-
 def compare_conclusions(first, second):
     """Question 10: compare the conclusions of two error analyses.
 
@@ -712,8 +640,6 @@ def compare_conclusions(first, second):
             result[name] = "not clear"
         elif one["value"] == two["value"]:
             result[name] = "the same"
-        elif name == "source" and shared_source(one["value"], two["value"]):
-            result[name] = "not clear"  # The two sets joined the sources in different rows.
         else:
             result[name] = "different"
     return result

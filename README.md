@@ -291,7 +291,7 @@ notebook from top to bottom in a new kernel and saves its outputs:
 
 ```bash
 devcontainer exec --workspace-folder . jupyter nbconvert --to notebook --execute --inplace \
-  notebooks/results.ipynb
+  --ExecutePreprocessor.record_timing=False notebooks/results.ipynb
 ```
 
 After the freeze of the official model, and before the repeat test and the confirmation score, use

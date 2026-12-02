@@ -2,8 +2,7 @@
 
 Six made-up puzzles with known answers give exact counts for each question. The samples of the
 margins draw the grids with replacement and use all puzzles on the drawn grids. Two models on the
-same puzzles use the same samples. No table has a group with one puzzle. The conclusions and their
-comparison follow their fixed rules.
+same puzzles use the same samples. The conclusions and their comparison follow their fixed rules.
 """
 
 import dataclasses
@@ -75,13 +74,11 @@ def made_up_scored():
         ratings=np.array([0, 10, 3, 50, 40, 1]),
         sources=np.array([0, 0, 1, 1, 2, 2]),
         source_names=["a", "b", "c"],
-        source_classes=[(), ("forum_hardest",), ("forum_hardest", "hardest_lists")],
     )
 
 
 SCORED = made_up_scored()
-TRAINING_SOURCES = np.array([0, 0, 1, 1, 2, 2])  # The sources of a made-up training sample.
-ROWS = analysis.public_rows([SCORED.sources, TRAINING_SOURCES], SCORED.source_classes)
+ROWS = [[0], [1], [2]]  # Each source has its own row.
 
 
 def made_up_scored_of(n):
@@ -101,7 +98,6 @@ def made_up_scored_of(n):
         ratings=SCORED.ratings[positions],
         sources=SCORED.sources[positions],
         source_names=SCORED.source_names,
-        source_classes=SCORED.source_classes,
     )
 
 
@@ -196,35 +192,6 @@ def test_bins_join_small_values_and_the_last_bin():
     assert [(b["first"], b["last"], b["puzzles"]) for b in bins] == expected
 
 
-def test_source_with_one_puzzle_joins_the_next_smallest_row():
-    assert analysis.source_rows(np.array([5, 1, 3, 0, 9])) == [[0], [1, 2], [3], [4]]
-    assert analysis.source_rows(np.array([1, 1, 4])) == [[0, 1], [2]]
-    # A row can also have one puzzle in the second group.
-    assert analysis.source_rows(np.array([4, 4, 4]), np.array([2, 1, 0])) == [[0, 1], [2]]
-    assert analysis.source_rows(np.array([1, 0])) == [[0], [1]]  # There is no other puzzle.
-
-
-def test_small_source_first_joins_a_source_of_the_same_score_groups():
-    classes = [(), ("hardest",), (), ("hardest",)]
-    counts = np.array([3, 1, 2, 9])
-    assert analysis.source_rows(counts) == [[0], [1, 2], [3]]
-    assert analysis.source_rows(counts, classes=classes) == [[0], [1, 3], [2]]
-    # With a limit of 10 puzzles, the rows join until each row has 10 puzzles.
-    assert analysis.source_rows(counts, classes=classes, smallest=10) == [[0, 1, 2, 3]]
-    assert analysis.source_rows(np.array([9, 12, 1]), smallest=10) == [[0, 2], [1]]
-    # With no source of the same score groups, the next choice is a source that shares a group.
-    classes = [(), ("forum",), ("forum", "hardest"), ("forum", "hardest")]
-    assert analysis.source_rows(np.array([5, 1, 40, 30]), classes=classes) == [[0], [1, 3], [2]]
-
-
-def test_one_set_of_rows_for_all_populations():
-    # A has one puzzle in the second held-out set. Thus it is in the same row in all tables.
-    counts = ([5, 9, 9], [1, 9, 9], [5, 5, 9])
-    selection, confirmation, training = (np.repeat(np.arange(3), n) for n in counts)
-    rows = analysis.public_rows([selection, confirmation, training], [(), (), ()])
-    assert rows == [[0, 1], [2]]
-
-
 def test_failures_on_grids():
     assert analysis.failures_on_grids(SCORED) == {
         "grids": 4,
@@ -264,42 +231,23 @@ def test_shared_failures_of_three_models():
 def test_confidence_bins_and_lowest_confidence():
     found = analysis.confidence(SCORED)
     bins = found["bins"]
-    # The 5% with the lowest confidence are ceil(0.05 · 6) = 1 puzzle. The edge after the empty bin
-    # 0 is one puzzle from it. Thus bins 0 and 1 join. Bin 1 has one puzzle. Thus it joins bin 3.
+    sizes = [0, 1, 0, 2, 0, 0, 0, 0, 0, 3]  # The confidence 1.0 is in the last bin.
     assert [(b["first"], b["last"], b["puzzles"]) for b in bins] == [
-        (0.0, 0.4, 3),
-        *((n / 10, (n + 1) / 10, 0) for n in range(4, 9)),
-        (0.9, 1.0, 3),
+        (n / 10, (n + 1) / 10, size) for n, size in enumerate(sizes)
     ]
-    assert bins[1] == {
-        "first": 0.4,
-        "last": 0.5,
+    assert bins[0] == {
+        "first": 0.0,
+        "last": 0.1,
         "puzzles": 0,
         "mean_confidence": None,
         "solved": 0,
     }
-    assert bins[0]["solved"] == 0 and bins[-1]["solved"] == 3
-    assert bins[0]["mean_confidence"] == pytest.approx((0.1 + 0.31 + 0.35) / 3)
+    assert [b["solved"] for b in bins] == [0, 0, 0, 0, 0, 0, 0, 0, 0, 3]
+    assert bins[3]["mean_confidence"] == pytest.approx((0.31 + 0.35) / 2)
     assert bins[-1]["mean_confidence"] == pytest.approx((0.95 + 1.0 + 0.95) / 3)
-    # The 5% are one puzzle. Thus their failures are not public.
-    assert found["lowest"] == {"puzzles": 1, "failures": None} and found["failures"] == 3
-
-
-def test_no_edge_of_a_bin_is_one_puzzle_from_the_lowest_puzzles():
-    scored = made_up_scored_of(40)
-    confidences = np.repeat(np.array([0.15, 0.55, 0.95], dtype=np.float32), [3, 10, 27])
-    found = analysis.confidence(dataclasses.replace(scored, confidences=confidences))
-    # The 5% are 2 puzzles. The edge after bin 1 has 3 puzzles before it. Thus bin 1 joins the next
-    # bins up to bin 5. The edge after them has 13 puzzles before it.
-    assert [(b["first"], b["last"], b["puzzles"]) for b in found["bins"]] == [
-        (0.0, 0.1, 0),
-        (0.1, 0.6, 13),
-        (0.6, 0.7, 0),
-        (0.7, 0.8, 0),
-        (0.8, 0.9, 0),
-        (0.9, 1.0, 27),
-    ]
-    assert found["lowest"]["puzzles"] == 2 and found["lowest"]["failures"] is not None
+    # The 5% with the lowest confidence are ceil(0.05 · 6) = 1 puzzle. Its confidence is 0.1, and
+    # it is a failure.
+    assert found["lowest"] == {"puzzles": 1, "failures": 1} and found["failures"] == 3
 
 
 def test_lower_row_number_is_first_if_the_confidence_is_the_same():
@@ -316,6 +264,12 @@ def test_lower_row_number_is_first_if_the_confidence_is_the_same():
     assert lowest(scored) == 0  # Rows 0 and 2
     # The answer depends on the order of the equal confidences. Thus the conclusion has no value.
     assert analysis.Conclusions(scored).find(np.ones(6, dtype=int))["confidence"] is None
+    # Three puzzles with the same confidence: solved, failure, solved in the order of their rows.
+    # Both orders of the rows put a solved puzzle first. But the failure can also be first.
+    scored = made_up_scored_of(3)
+    assert scored.failures.tolist() == [False, True, False]
+    scored = dataclasses.replace(scored, confidences=np.full(3, 0.3, dtype=np.float32))
+    assert analysis.Conclusions(scored).find(np.ones(3, dtype=int))["confidence"] is None
 
 
 def test_count_of_the_lowest_puzzles_is_exact():
@@ -341,7 +295,7 @@ def test_conclusions_of_the_made_up_puzzles():
         "clues": "lower",  # The failures have 0, 77 and 80 clues. The others have 81.
         "rating": "higher",
         "grid_puzzles": "higher",
-        "confidence": None,  # The 5% are one puzzle. Thus its result has no value.
+        "confidence": True,  # The 5% are one puzzle, and it fails: 1 of 1 against 3 of 6.
     }
     # Puzzle 4 counts three times. It is a failure, and the only failure on its grid.
     weights = np.array([1, 1, 1, 1, 3, 1])
@@ -350,21 +304,23 @@ def test_conclusions_of_the_made_up_puzzles():
     assert found["grids"] is False and found["near_misses"] is True
 
 
-def test_source_conclusion_uses_only_public_rows_with_20_puzzles():
+def test_source_conclusion_uses_only_rows_with_20_puzzles():
     scored = made_up_scored_of(45)  # The sources a, b and c have 16, 15 and 14 puzzles.
     weights = np.ones(45, dtype=int)
     assert analysis.Conclusions(scored).find(weights)["source"] is None
-    found = analysis.Conclusions(scored, [[0], [1, 2]]).find(weights)
-    assert found["source"] == "b and c"  # The row of a has fewer than 20 puzzles.
+    # Now source a has 25 puzzles. Source b has a higher error rate, but only 10 puzzles.
+    scored = dataclasses.replace(scored, sources=np.repeat([0, 1, 2], [25, 10, 10]))
+    rates = [scored.failures[scored.sources == s].mean() for s in range(3)]
+    assert rates[1] > rates[0]
+    assert analysis.Conclusions(scored).find(weights)["source"] == "a"
 
 
 def test_sample_with_no_puzzle_in_the_rows_has_no_source():
-    scored = made_up_scored_of(45)  # The sources a, b and c have 16, 15 and 14 puzzles.
-    conclusions = analysis.Conclusions(scored, [[0], [1, 2]])
-    # This sample has only the puzzles of source a. Its row has fewer than 20 puzzles.
-    weights = (scored.sources == 0).astype(int)
+    scored = dataclasses.replace(made_up_scored_of(45), sources=np.repeat([0, 1, 2], [25, 10, 10]))
+    # This sample has no puzzle of source a. The rows of b and c have fewer than 20 puzzles.
+    weights = (scored.sources != 0).astype(int)
     assert weights @ scored.failures > 0
-    assert conclusions.find(weights)["source"] is None
+    assert analysis.Conclusions(scored).find(weights)["source"] is None
 
 
 def test_confidence_conclusion_compares_two_failure_rates():
@@ -378,6 +334,15 @@ def test_confidence_conclusion_compares_two_failure_rates():
         changed = dataclasses.replace(scored, confidences=confidences)
         # Puzzles 1 and 3 fail (100%), 0 and 2 do not (0%), and 0 and 1 have 50%.
         assert analysis.Conclusions(changed).find(weights)["confidence"] is expected
+
+
+def test_empty_list_of_rows_gives_no_source(monkeypatch):
+    monkeypatch.setattr(analysis, "SMALLEST_BIN", 2)
+    weights = np.array([1, 1, 1, 1, 3, 1])
+    assert analysis.Conclusions(SCORED).find(weights)["source"] == "c"
+    assert analysis.Conclusions(SCORED, []).find(weights)["source"] is None
+    found = analysis.error_analysis(SCORED, ROWS, conclusion_rows=[])
+    assert found["conclusions"]["source"]["value"] is None
 
 
 def test_tie_of_the_highest_error_rate_has_no_value(monkeypatch):
@@ -432,10 +397,6 @@ def test_comparison_of_two_analyses():
     found = analysis.compare_conclusions(first, second)
     assert found[names[0]] == "different" and found[names[1]] == "not clear"
     assert all(found[name] == "the same" for name in names[2:])
-    # Rows that share a source are not a clear difference.
-    for value, expected in (("a and b", "not clear"), ("c", "different")):
-        one, two = (dict(first, source=record(v, True)) for v in ("a", value))
-        assert analysis.compare_conclusions(one, two)["source"] == expected
 
 
 def test_conclusions_of_the_samples_use_the_rule(monkeypatch):
@@ -492,9 +453,7 @@ def test_difference_uses_the_same_samples_for_two_models():
 
 def test_generalization_gap_uses_independent_samples():
     training = dataclasses.replace(SCORED, sources=np.array([0, 0, 0, 1, 1, 2]))
-    rows = analysis.public_rows([SCORED.sources, training.sources], SCORED.source_classes)
-    assert rows == [[0], [1, 2]]  # The error table of this set has the same rows.
-    gap, conclusion = analysis.generalization_gap(training, SCORED, rows)
+    gap, conclusion = analysis.generalization_gap(training, SCORED, ROWS)
     assert gap["all"]["training"] == {"puzzles": 6, "solved": 3}
     assert gap["all"]["held_out"] == {"puzzles": 6, "solved": 3}
     assert gap["all"]["difference"] == 0
@@ -503,10 +462,12 @@ def test_generalization_gap_uses_independent_samples():
     samples = analysis.sample_shares(~training.failures, training.grids, generator) - held_out
     assert gap["all"]["margin"] == np.quantile(samples, [0.025, 0.975]).tolist()
     assert conclusion["value"] is False
-    sources = {tuple(row["sources"]): row for row in gap["sources"]}
-    # Source c has one training puzzle. Thus it is in a row with source b.
-    assert set(sources) == {("a",), ("b", "c")}
-    assert sources["b", "c"]["training"] == {"puzzles": 3, "solved": 1}
+    sources = {row["sources"][0]: row for row in gap["sources"]}
+    assert list(sources) == ["a", "b", "c"]
+    assert sources["b"]["training"] == {"puzzles": 2, "solved": 0}
+    # Source c has one training puzzle on one grid. Thus its difference has no margin.
+    assert sources["c"]["training"] == {"puzzles": 1, "solved": 1}
+    assert sources["c"]["difference"] == 0.5 and sources["c"]["margin"] is None
 
 
 def test_gap_with_samples_that_all_agree_is_clear_with_no_margin():

@@ -136,9 +136,6 @@ def test_bins_of_two_analyses_are_at_their_own_values(stages):
     assert [list(point) for point in segments[0]] == [[-0.45, 50.0], [40.45, 50.0]]
     assert report.bin_positions("rating", {"first": 2, "last": 4}) == (2, 3)
     assert report.bin_positions("rating", {"first": 0, "last": 1}) == (0, 1)
-    # A row of sources that only one analysis has is not "no puzzles" in the other analyses.
-    found["analyses"][0]["features"]["sources"][0]["sources"].append("x")
-    assert "in a different row" in report.error_table(found)
 
 
 def test_claims_follow_the_margins():
@@ -177,8 +174,13 @@ def test_same_figure_gives_the_same_svg_with_no_image_data(stages):
     found = load(stages, "complete")
     first, second = (report.svg(report.question_6(found)[0][0]) for _ in range(2))
     assert first == second and "<image" not in first and "base64" not in first
-    # The identifiers have numbers in their order, and no checksum.
-    assert re.search(r'id="p\d+"', first) and not re.search(r'id="[pm][0-9a-f]{10}"', first)
+    # The identifiers have the name of the figure and numbers in their order, and no checksum.
+    assert re.search(r'id="q6-p\d+"', first) and not re.search(r'id="[pm][0-9a-f]{10}"', first)
+    other = report.svg(report.question_5(found)[0][0])
+    ids = [set(re.findall(r'id="([^"]+)"', text)) for text in (first, other)]
+    assert not ids[0] & ids[1]  # Two figures have different identifiers.
+    references = set(re.findall(r'(?:url\(#|href="#)([^")]+)', first))
+    assert references and references <= ids[0]  # Each reference has its identifier.
 
 
 def test_question_10_compares_the_conclusions(stages):
@@ -191,6 +193,16 @@ def test_question_10_compares_the_conclusions(stages):
             assert f"**{result.capitalize()}** ({number} of {len(results_of)})" in text
     assert text.count("\n- Question") == len(results_of)
     assert "is not complete yet" in report.question_10(load(stages, "search"))
+
+
+def test_errors_answer_gives_the_rule_of_a_clear_source_conclusion(stages):
+    found = load(stages, "complete")
+    conclusions = found["analyses"][-1]["conclusions"]
+    assert report.SOURCE_RULE not in report.errors_answer(found)  # It is not clear here.
+    conclusions["source"]["clear"] = True
+    text = report.errors_answer(found)
+    assert "The row of sources with the highest error rate: " in text
+    assert text.endswith(report.SOURCE_RULE)
 
 
 def test_public_results_of_the_repo_agree_with_the_code():

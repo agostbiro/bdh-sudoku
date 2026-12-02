@@ -7,7 +7,7 @@ score:
     python -m bdh_sudoku.results
 
 It writes `results/results.json` and `results/checksums.json`. They have only totals and margins,
-and no result of one puzzle. Notebook 2 (`notebooks/results.ipynb`) reads only these files. If
+and no result for each puzzle. Notebook 2 (`notebooks/results.ipynb`) reads only these files. If
 `results/decisions.json` exists, the results also have the decisions of the project owner. Each
 decision has the keys `date`, `answer` ("yes" or "no"), `reason` and `evidence`:
 
@@ -181,18 +181,6 @@ def last_checkpoint(name, run):
 # ---- The scores ----
 
 
-def source_classes(names):
-    """Return the score groups of each source, other than `overall` (see `bdh_sudoku.split`)."""
-    classes = []
-    for name in names:
-        members = {
-            "forum_hardest": "forum_hardest" in name,
-            "hardest_lists": name in split.HARDEST_LISTS,
-        }
-        classes.append(tuple(group for group, member in members.items() if member))
-    return classes
-
-
 def complete_scores():
     """Return the job, the result and the folder of each complete score, from the first run."""
     folders = [path.parent for path in evaluate.scores_folder().glob("*/result.json")]
@@ -269,7 +257,6 @@ def read_score(found, puzzles, arrays):
         ratings=puzzles.ratings[rows[chosen]],
         sources=puzzles.sources[rows[chosen]],
         source_names=puzzles.source_names,
-        source_classes=source_classes(puzzles.source_names),
     )
     return record, correct, scored
 
@@ -481,34 +468,19 @@ def make_results(puzzles, arrays, decisions):
 
 
 def table_rows(puzzles, arrays):
-    """Return the public rows of the sources, and the rows of the source conclusion.
+    """Return the rows of the tables by source, and the rows of the source conclusion.
 
-    The rows come from the random puzzles of both held-out sets and the fixed training sample (see
-    `analysis.public_rows`). The source conclusion uses the rows with at least `SMALLEST_BIN`
-    puzzles in both held-out sets. If a public row and a published group of a held-out set differ by
-    one puzzle, raise an error.
+    Each source has its own row. The source conclusion uses the rows with at least `SMALLEST_BIN`
+    random puzzles in each held-out set. Thus both held-out sets use the same rows.
     """
-    sets = {}
-    for name in ("selection", "confirmation"):
-        rows, random = arrays[name], arrays[f"{name}_random"]
-        groups = evaluate.make_set(puzzles, arrays["grids"], rows, random).groups
-        sets[name] = (puzzles.sources[rows], random, groups)
-    populations = [sources[random] for sources, random, _ in sets.values()]
-    populations.append(puzzles.sources[evaluate.training_rows(arrays)])
-    public = analysis.public_rows(populations, source_classes(puzzles.source_names))
-    for name, (sources, random, groups) in sets.items():
-        for row in public:
-            in_row = random & np.isin(sources, row)
-            for group, mask in groups.items():
-                if (in_row ^ mask).sum() == 1:
-                    raise ValueError(
-                        f"In the {name} set, a row of sources and the group {group} differ by one "
-                        "puzzle. The result of this puzzle must not be public."
-                    )
-    counts = [np.bincount(values, minlength=len(puzzles.source_names)) for values in populations]
+    rows = [[source] for source in range(len(puzzles.source_names))]
+    counts = [
+        np.bincount(puzzles.sources[arrays[name][arrays[f"{name}_random"]]], minlength=len(rows))
+        for name in ("selection", "confirmation")
+    ]
     smallest = analysis.SMALLEST_BIN
-    eligible = [row for row in public if min(c[row].sum() for c in counts[:2]) >= smallest]
-    return public, eligible
+    eligible = [row for row in rows if min(c[row].sum() for c in counts) >= smallest]
+    return rows, eligible
 
 
 def error_analyses(scores, models, choice, confirmation, puzzles, arrays):
@@ -525,7 +497,6 @@ def error_analyses(scores, models, choice, confirmation, puzzles, arrays):
         if found is None:
             return None, None
         record, _, scored = read_score(found, puzzles, arrays)
-        record["groups"] = {"overall": record["groups"]["overall"]}  # The other groups are small.
         return record, scored
 
     winner, official = choice["winner"], choice["official"]

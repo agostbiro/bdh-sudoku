@@ -6,14 +6,14 @@ official model give the correct model. A model needs the complete last checkpoin
 a selection score of this file. The frozen model uses the score of the freeze. The analysis code
 and the selection analysis of the official model cannot change after their freeze. A score with
 different score code, or a result that does not agree with its job or its answers, is an error. The
-public results have no group with one puzzle. The refusal path starts with the split and ends with
-the results. It has no test puzzle.
+refusal path starts with the split and ends with the results. It has no test puzzle.
 """
 
 import dataclasses
 import json
 import shutil
 import subprocess
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -277,26 +277,35 @@ def test_freeze_of_a_later_score_of_the_chosen_model(stages, tmp_path, monkeypat
     assert found["repeat"] is None and found["symmetry"] is None and found["more_passes"] is None
 
 
-def test_public_rows_and_the_rows_of_the_source_conclusion(stages, tmp_path, monkeypatch):
+def test_rows_of_the_tables_and_of_the_source_conclusion(stages, tmp_path, monkeypatch):
     puzzles, arrays, _ = copy_runs(stages, tmp_path, monkeypatch, ("frozen*",))
+    # A made-up source with no puzzles also has its own row. It is not in the conclusion.
+    puzzles = dataclasses.replace(puzzles, source_names=[*puzzles.source_names, "no_puzzles"])
     rows, eligible = results.table_rows(puzzles, arrays)
-    assert sorted(sum(rows, [])) == list(range(len(puzzles.source_names)))
-    for row in eligible:  # Each row of the conclusion has 20 puzzles in both held-out sets.
-        for name in ("selection", "confirmation"):
-            sources = puzzles.sources[arrays[name][arrays[f"{name}_random"]]]
-            assert np.isin(sources, row).sum() >= 20
-    real = evaluate.make_set
+    assert rows == [[source] for source in range(len(puzzles.source_names))]
+    counts = [
+        np.bincount(puzzles.sources[arrays[name][arrays[f"{name}_random"]]], minlength=len(rows))
+        for name in ("selection", "confirmation")
+    ]
+    expected = [row for row in rows if min(c[row[0]] for c in counts) >= 20]
+    assert eligible == expected and eligible and [len(rows) - 1] not in eligible
 
-    def make_set(puzzles, grids, set_rows, random):
-        # A made-up group has the puzzles of the first row and one more puzzle.
-        found = real(puzzles, grids, set_rows, random)
-        mask = random & np.isin(puzzles.sources[set_rows], rows[0])
-        mask[np.flatnonzero(~mask)[0]] = True
-        return dataclasses.replace(found, groups=found.groups | {"made_up": mask})
 
-    monkeypatch.setattr(evaluate, "make_set", make_set)
-    with pytest.raises(ValueError, match="differ by one puzzle"):
-        results.table_rows(puzzles, arrays)
+def test_source_conclusion_needs_20_random_puzzles_in_each_held_out_set():
+    # The random puzzles of sources a, b and c in the two sets: (19, 25), (25, 19) and (20, 20).
+    # Source a also has two puzzles that are not random in the selection set.
+    selection = np.repeat([0, 1, 2, 0], [19, 25, 20, 2])
+    confirmation = np.repeat([0, 1, 2], [25, 19, 20])
+    puzzles = SimpleNamespace(
+        source_names=["a", "b", "c"], sources=np.concatenate([selection, confirmation])
+    )
+    arrays = {
+        "selection": np.arange(len(selection)),
+        "selection_random": np.arange(len(selection)) < 64,
+        "confirmation": len(selection) + np.arange(len(confirmation)),
+        "confirmation_random": np.ones(len(confirmation), dtype=bool),
+    }
+    assert results.table_rows(puzzles, arrays) == ([[0], [1], [2]], [[2]])
 
 
 def test_result_must_agree_with_its_job(stages, tmp_path, monkeypatch):
@@ -325,7 +334,7 @@ def test_results_of_each_stage(stages):
     (first,) = search["analyses"]
     assert first["kind"] == "first" and first["model"] == "search_2/named/update_00062500.pt"
     assert first["training_score"]["set"] == "training" and first["gap"] is not None
-    assert list(first["training_score"]["groups"]) == ["overall"]
+    assert list(first["training_score"]["groups"]) == list(search["models"]["search_2"]["groups"])
     assert search["shared_failures"]["puzzles"] == first["puzzles"]
     pairs = [(v["first"], v["second"]) for v in search["choice"]["differences"]]
     assert pairs == [("search_1", "search_2"), ("search_1", "search_4"), ("search_2", "search_4")]
@@ -364,37 +373,21 @@ def test_scores_agree_with_the_files_of_the_evaluator(stages):
     assert hours["total"] > sum(hours["jobs"].values())  # The other GPU work.
 
 
-def groups_of_rows(found):
-    """Give the numbers of puzzles of each row of a table by source, and of each bin."""
-    for values in found["analyses"]:
-        for row in values["features"]["sources"]:
-            yield row["puzzles"]
-        if values["gap"]:
-            for row in values["gap"]["sources"]:
-                yield row["training"]["puzzles"]
-                yield row["held_out"]["puzzles"]
-        for feature in ("clues", "rating", "grid_puzzles"):
-            yield from (row["puzzles"] for row in values["features"][feature])
-        yield from (row["puzzles"] for row in values["confidence"]["bins"])
+def most_entries(value):
+    """Return the largest number of entries of a list or a dict in a public result."""
+    if isinstance(value, (dict, list)):
+        items = value.values() if isinstance(value, dict) else value
+        return max([len(value), *map(most_entries, items)])
+    return 0
 
 
-def test_public_results_have_no_group_with_one_puzzle(stages):
+def test_public_results_have_no_result_for_each_puzzle(stages):
     found = load(stages, "complete")
-    assert 1 not in set(groups_of_rows(found))
-
-    def lists(value):
-        if isinstance(value, dict):
-            for item in value.values():
-                yield from lists(item)
-        elif isinstance(value, list):
-            yield value
-            for item in value:
-                yield from lists(item)
-
-    # A list for each puzzle would have hundreds of numbers. A list of numbers has at most one
-    # number for each saved point.
-    numbers = [v for v in lists(found) if v and not isinstance(v[0], (dict, list, str))]
-    assert numbers and max(map(len, numbers)) == 37
+    # A list or a dict with an entry for each puzzle has at least this number of entries.
+    puzzles = min(values["puzzles"] for values in found["analyses"])
+    assert most_entries(found) < puzzles
+    found["analyses"][0]["made_up"] = [{"row": row, "solved": True} for row in range(puzzles)]
+    assert most_entries(found) == puzzles
 
 
 def test_answers_must_agree_with_the_result_of_the_score(stages, tmp_path, monkeypatch):

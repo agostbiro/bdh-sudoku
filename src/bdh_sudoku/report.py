@@ -38,6 +38,10 @@ DECISION_QUESTIONS = {
     "extra_training": "Is there extra training?",
     "official_test": "Does the official test start?",
 }
+SOURCE_RULE = (
+    "The conclusion about the sources uses only the rows with at least "
+    f"{analysis.SMALLEST_BIN} random puzzles in each held-out set."
+)
 MADE_UP = (
     "**These results are made up.** They only test this notebook. They are not results of a "
     "trained model, and they do not use the dataset."
@@ -132,17 +136,25 @@ def svg(figure):
     """Return a figure as Scalable Vector Graphics (SVG). The same figure gives the same text.
 
     Matplotlib gives some parts of the figure an identifier from a checksum of their values. Very
-    small differences of these values can change it. Thus the identifiers get numbers in their
-    order.
+    small differences of these values can change it. Thus these identifiers get numbers in their
+    order. A page can show the SVG text of all figures, so the identifiers of two figures must be
+    different. Thus each identifier starts with the name of the figure, for example `q5-p1`.
     """
     buffer = io.StringIO()
     with matplotlib.rc_context({"svg.fonttype": "none", "svg.hashsalt": "bdh-sudoku"}):
         figure.savefig(buffer, format="svg", metadata={"Date": None})
     text = buffer.getvalue()
-    names = dict.fromkeys(re.findall(r'id="([pm][0-9a-f]{10})"', text))
-    for number, name in enumerate(names, 1):
-        text = text.replace(name, f"{name[0]}{number}")
-    return text
+    prefix = figure.get_label() or "figure"
+    new_names = {}
+    for number, name in enumerate(dict.fromkeys(re.findall(r'id="([^"]+)"', text)), 1):
+        hashed = re.fullmatch(r"[pm][0-9a-f]{10}", name)
+        new_names[name] = f"{prefix}-{name[0]}{number}" if hashed else f"{prefix}-{name}"
+
+    def rename(match):
+        return match.group(1) + new_names.get(match.group(2), match.group(2)) + match.group(3)
+
+    # An identifier is in id="...", and a reference is in url(#...) or href="#...".
+    return re.sub(r'(id="|url\(#|href="#)([^")]+)([")])', rename, text)
 
 
 def show(*parts):
@@ -159,9 +171,13 @@ def show(*parts):
             display(Markdown(f"*{caption}*"))
 
 
-def new_figure(results, columns=1, rows=1, width=9.0, height=3.6):
-    """Return a figure and its axes. A figure of made-up results says so."""
+def new_figure(results, name, columns=1, rows=1, width=9.0, height=3.6):
+    """Return a figure and its axes. A figure of made-up results says so.
+
+    `name` is unique for each figure of the notebook (see `svg`).
+    """
     figure = Figure(figsize=(width, height * rows), layout="constrained")
+    figure.set_label(name)
     axes = figure.subplots(rows, columns, squeeze=False).ravel()
     if results["made_up"]:
         figure.suptitle("Made-up results", color="#b00020", fontsize=10)
@@ -379,7 +395,7 @@ def search_answer(results):
 
 def training_figure(results):
     """Return the figure of the loss and the learning rate of each run."""
-    figure, (loss, rate) = new_figure(results, columns=2, width=10)
+    figure, (loss, rate) = new_figure(results, "training", columns=2, width=10)
     for name, run in ordered_runs(results):
         if not run["loss"]:
             continue
@@ -415,7 +431,7 @@ def run_style(name):
 
 def progress_figure(results):
     """Return the figure of the progress scores of each run."""
-    figure, (axes,) = new_figure(results)
+    figure, (axes,) = new_figure(results, "progress")
     lasts = []
     for name, run in ordered_runs(results):
         if not run["progress"]:
@@ -672,7 +688,7 @@ def score_figure(results):
     name, records = official_records(results)
     if not records:
         return "There is no score of a winner yet."
-    figure, (axes,) = new_figure(results, height=4)
+    figure, (axes,) = new_figure(results, "scores", height=4)
     for set_name, record in records.items():
         values = record["groups"]["overall"]
         passes = record["passes"]
@@ -843,12 +859,12 @@ def error_table(results):
             rows.setdefault(key, {})[values["label"]] = text
     header = ("Source", *(values["label"] for _, values in found))
     lines = [
-        (key, *(cells.get(values["label"], "in a different row") for _, values in found))
+        (key, *(cells[values["label"]] for _, values in found))
         for key, cells in rows.items()
     ]
     return (
         "The failures of each source in its random puzzles. The second line is its share of all "
-        "failures. A source with one puzzle shares a row with a different source.\n\n"
+        "failures.\n\n"
         + table(header, lines)
     )
 
@@ -887,7 +903,9 @@ def question_1(results):
 def question_2(results):
     parts = []
     found = analyses(results)
-    figure, axes = new_figure(results, columns=max(len(found), 1), width=4.2 * max(len(found), 1))
+    figure, axes = new_figure(
+        results, "q2", columns=max(len(found), 1), width=4.2 * max(len(found), 1)
+    )
     for (title, values), ax in zip(found, axes, strict=False):
         changes, passes = values["changes"], score_passes(results, values)
         parts.append(
@@ -933,7 +951,7 @@ def short_title(title):
 def question_3(results):
     parts = []
     found = analyses(results)
-    figure, (ax,) = new_figure(results)
+    figure, (ax,) = new_figure(results, "q3")
     for title, values in found:
         counts, passes = values["passes"], score_passes(results, values)
         total = values["puzzles"]
@@ -1010,6 +1028,7 @@ def question_5(results):
             if " and ".join(row["sources"]) not in labels:
                 labels.append(" and ".join(row["sources"]))
     figure = Figure(figsize=(11, 7 + 0.35 * len(labels)), layout="constrained")
+    figure.set_label("q5")
     axes = figure.subplot_mosaic(
         [["sources"] * 2, ["clues"] * 2, ["rating", "grid_puzzles"]],
         height_ratios=[0.35 * len(labels) + 0.6, 3, 3],
@@ -1045,8 +1064,8 @@ def question_5(results):
     title, values = last_analysis(results)
     source = values["conclusions"]["source"]["value"] or "no single row of sources"
     caption = (
-        f"Which features have a relation to failure? In the {title}, the highest error rate of a "
-        f"row with at least {analysis.SMALLEST_BIN} puzzles is in {source}. Each bar or line is "
+        f"Which features have a relation to failure? {SOURCE_RULE} The figure shows the {title}. "
+        f"The highest error rate of these rows is in {source}. Each bar or line is "
         "the error rate of the random puzzles in a bin. A line covers the values of its bin. A bin "
         f"of a number has at least {analysis.SMALLEST_BIN} puzzles, if there are enough puzzles. "
         "This is a relation, not a cause."
@@ -1064,7 +1083,7 @@ def question_6(results):
     if not found:
         return ["There is no error analysis yet."]
     parts = []
-    figure, axes = new_figure(results, columns=len(found), width=4.2 * len(found))
+    figure, axes = new_figure(results, "q6", columns=len(found), width=4.2 * len(found))
     for (title, values), ax in zip(found, axes, strict=True):
         grids = values["grids"]
         parts.append(
@@ -1160,7 +1179,7 @@ def question_8(results):
             if " and ".join(row["sources"]) not in labels:
                 labels.append(" and ".join(row["sources"]))
     labels = ["all sources", *labels]
-    figure, (ax,) = new_figure(results, width=9, height=1.2 + 0.5 * len(labels))
+    figure, (ax,) = new_figure(results, "q8", width=9, height=1.2 + 0.5 * len(labels))
     for number, (title, values) in enumerate(found):
         gap = values["gap"]
         if gap is None:
@@ -1210,7 +1229,7 @@ def question_9(results):
     if not found:
         return ["There is no error analysis yet."]
     parts = []
-    figure, (puzzles_axes, solved_axes) = new_figure(results, columns=2, width=11)
+    figure, (puzzles_axes, solved_axes) = new_figure(results, "q9", columns=2, width=11)
     for number, (title, values) in enumerate(found):
         bins = values["confidence"]["bins"]
         color, label = f"C{number}", values["label"]
@@ -1232,9 +1251,7 @@ def question_9(results):
                     f"{share(b['solved'], b['puzzles'])}"
                 )
             rows.append(text)
-        found = "an unknown number"  # The results do not show the result of one puzzle.
-        if lowest["failures"] is not None:
-            found = f"{lowest['failures']:,} ({share(lowest['failures'], failures)})"
+        found = f"{lowest['failures']:,} ({share(lowest['failures'], failures)})"
         parts.append(
             f"**{title}.** The {lowest['puzzles']:,} puzzles with the lowest confidence have "
             f"{found} of {failures:,} failures.\n\n"
@@ -1251,14 +1268,12 @@ def question_9(results):
     title, values = last_analysis(results)
     lowest, puzzles = values["confidence"]["lowest"], values["puzzles"]
     failures = values["confidence"]["failures"]
-    rate = "an unknown share"
-    if lowest["failures"] is not None:
-        rate = share(lowest["failures"], lowest["puzzles"])
+    rate = share(lowest["failures"], lowest["puzzles"])
     caption = (
         f"Does the confidence show which answers are wrong? In the {title}, {rate} of the 5% of "
         f"the puzzles with the lowest confidence fail. Of all puzzles, {share(failures, puzzles)} "
         "fail. Each line is one bin of the confidence: the number of its puzzles on the left, and "
-        "their solved share on the right. Some bins join, so that no bin shows one puzzle."
+        "their solved share on the right."
     )
     return [(figure, caption), *parts]
 
@@ -1286,7 +1301,7 @@ def question_10(results):
         for result, lines in groups.items()
         if lines
     ]
-    return "\n\n".join(parts)
+    return "\n\n".join([*parts, SOURCE_RULE])
 
 
 def extra_runs_text(results):
@@ -1336,7 +1351,10 @@ def errors_answer(results):
     ]
     if not lines:
         return f"**Answer.** The {title.lower()} has no clear conclusion."
-    return f"**Answer.** The clear conclusions of the {title.lower()}:\n\n" + bullets(lines)
+    answer = f"**Answer.** The clear conclusions of the {title.lower()}:\n\n" + bullets(lines)
+    if values["conclusions"]["source"]["clear"]:
+        answer += f"\n\n{SOURCE_RULE}"
+    return answer
 
 
 # ---- Conclusion ----
