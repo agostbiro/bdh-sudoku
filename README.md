@@ -4,8 +4,9 @@ This project will train a Dragon Hatchling (BDH) model on the Sudoku Extreme dat
 tested Python package and two notebooks. Scripts will do the training and the scores.
 
 This repo has the software environment, the data exploration, the split of the data, the code of the
-model, the trainer, the training script, the evaluation script and the startup tests. It has no
-trained model and no results yet.
+model, the trainer, the training script, the evaluation script and the startup tests. It also has
+the results command and notebook 2 with the results and the error analysis. It has no trained model
+and no results yet. The outputs of notebook 2 in this repo come from made-up results.
 
 This is an independent project. It is not affiliated with Pathway.
 
@@ -272,6 +273,43 @@ If they stop early, use the same command again. The results are in `startup_test
 this folder. For the first start of the training script, include the value `total_hours` of
 `summary.json` in its option `--used-hours`. The module `bdh_sudoku.startup_tests` describes the
 parts, the exit code and the files, and it names the GPU monitor.
+
+## Results
+
+The module `bdh_sudoku.results` makes the public results from the files in `runs/`, `train.csv` and
+the split. It uses only the CPU and starts no training and no score. The module describes the rules
+of the choice, the decisions of the project owner and the freeze of the analysis code. This command
+saves the results in `results/`:
+
+```bash
+devcontainer exec --workspace-folder . python -m bdh_sudoku.results
+```
+
+Notebook 2 (`notebooks/results.ipynb`) shows the results and the error analysis. It reads only the
+files in `results/`. It needs no GPU, no dataset file and no model file. This command runs the
+notebook from top to bottom in a new kernel and saves its outputs:
+
+```bash
+devcontainer exec --workspace-folder . jupyter nbconvert --to notebook --execute --inplace \
+  notebooks/results.ipynb
+```
+
+After the freeze of the official model, and before the repeat test and the confirmation score, use
+`python -m bdh_sudoku.results --freeze`. It saves the checksums of the analysis code and the error
+analysis of the official model on the selection set. The module describes the order of the commands.
+The command writes in `results/`. A score job stops if its work tree changes. Thus do not use the
+command in a work tree where the evaluation script is active.
+
+The files in `results/` of this repo come from made-up results (`tests/made_up_results.py`).
+
+This command makes the HTML copy of the notebook:
+
+```bash
+devcontainer exec --workspace-folder . jupyter nbconvert --to html notebooks/results.ipynb
+```
+
+[The calculation match](docs/calculation_match.md) gives the counted operations of the model and
+of TRM-MLP.
 
 ## Tests
 

@@ -1,5 +1,8 @@
 # This file gives the direct packages. requirements.lock gives each package with its hashes.
 # pip and setuptools install the package of this repo.
+ipykernel==7.4.0
+matplotlib==3.11.2
+nbconvert==7.17.2
 numpy==2.5.4
 packaging==26.4
 pip==26.3
