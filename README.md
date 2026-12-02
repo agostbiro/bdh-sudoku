@@ -5,8 +5,9 @@ tested Python package and two notebooks. Scripts will do the training and the sc
 
 This repo has the software environment, the data exploration, the split of the data, the code of the
 model, the trainer, the training script, the evaluation script and the startup tests. It also has
-the results command and notebook 2 with the results and the error analysis. It has no trained model
-and no results yet. The outputs of notebook 2 in this repo come from made-up results.
+notebook 1 with the data and the split, the results command and notebook 2 with the results and the
+error analysis. It has no trained model and no results yet. The outputs of notebook 2 in this repo
+come from made-up results.
 
 This is an independent project. It is not affiliated with Pathway.
 
@@ -131,6 +132,17 @@ Remove that folder. The command saves these files in `data/split/`:
   files and row counts.
 
 The module `bdh_sudoku.split` describes the sets and has the rule and the draw.
+
+Notebook 1 (`notebooks/data.ipynb`) shows the data exploration and the split. It reads `train.csv`
+and the files in `data/split/`. It needs no GPU and no model file. It does the data tests and the
+leak tests again. The outputs of notebook 1 in this repo come from the real `train.csv` and the
+split of this project. This command runs the notebook from top to bottom in a new kernel and saves
+its outputs:
+
+```bash
+devcontainer exec --workspace-folder . jupyter nbconvert --to notebook --execute --inplace \
+  --ExecutePreprocessor.record_timing=False notebooks/data.ipynb
+```
 
 ## Model
 
