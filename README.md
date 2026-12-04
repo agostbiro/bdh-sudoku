@@ -1,13 +1,13 @@
 # BDH Sudoku
 
-This project will train a Dragon Hatchling (BDH) model on the Sudoku Extreme dataset. It will have a
-tested Python package and two notebooks. Scripts will do the training and the scores.
+This project trains a Dragon Hatchling (BDH) model on the Sudoku Extreme dataset. It has a tested
+Python package and two notebooks. Scripts train and score the models.
 
 This repo has the software environment, the data exploration, the split of the data, the code of the
 model, the trainer, the training script, the evaluation script and the startup tests. It also has
 notebook 1 with the data and the split, the results command and notebook 2 with the results and the
-error analysis. It has no trained model and no results yet. The outputs of notebook 2 in this repo
-come from made-up results.
+error analysis. The repo does not have the official model and the real results yet. The outputs of
+notebook 2 in this repo come from made-up results.
 
 This is an independent project. It is not affiliated with Pathway.
 
@@ -220,10 +220,10 @@ script below. It also monitors the GPU and counts the time. This command starts 
 monitor:
 
 ```bash
-devcontainer exec --workspace-folder . python -m bdh_sudoku.train configs/search_1.json
+make train-one CONFIG=configs/search_1.json
 ```
 
-A run can stop early. If it has a checkpoint, use the same command with `--resume`. The run
+A run can stop early. If it has a checkpoint, use the same command with `RESUME=1`. The run
 continues from its last checkpoint. If it has no checkpoint, use the first command again, also if
 its folder exists. The run saves its files in `runs/`. Git ignores this folder.
 
@@ -272,8 +272,7 @@ The temperature limits of the script are for the GPU of this project. The limit 
 a different GPU, use this command:
 
 ```bash
-devcontainer exec --workspace-folder . nvidia-smi \
-  --query-gpu=temperature.gpu,temperature.gpu.tlimit --format=csv
+make gpu-limit
 ```
 
 The sum of the two values is the limit of the GPU. If it is not 88 °C, change `WARM` and `HOT` in
@@ -315,10 +314,10 @@ give its arguments in `ARGS`, as in the command above. The examples use the mode
 3. `make freeze-analysis` saves the error analysis of the official model.
 4. `make score ARGS=repeat`, `make score ARGS=confirmation`, `make score ARGS=symmetry` and
    `make score ARGS=more_passes` score the frozen model, one after another.
-5. `make score ARGS='test --approved "YYYY-MM-DD PERSON"'` is the official test. The project owner
-   must approve it. It needs
+5. The official test is the last score. The project owner must approve it. After the approval,
+   `make test-data` downloads
    [`test.csv`](https://huggingface.co/datasets/sapientinc/sudoku-extreme/resolve/58942f96baeb572ca3127e2a9e9c70f330783d6b/test.csv)
-   in `data/`.
+   into `data/`. Then `make score ARGS='test --approved "YYYY-MM-DD PERSON"'` does the test.
 6. The section [Results](#results) gives the commands that make the public results and run
    notebook 2.
 

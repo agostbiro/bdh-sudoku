@@ -6,6 +6,7 @@ DC := devcontainer exec --workspace-folder .
 
 DATA_URL := https://huggingface.co/datasets/sapientinc/sudoku-extreme/resolve/58942f96baeb572ca3127e2a9e9c70f330783d6b/train.csv
 DATA_SHA256 := 64b46674db0148e0d73a16346dadeb2b1c00824d3fca3f85b2ae7037f6b4b38e
+TEST_URL := $(dir $(DATA_URL))test.csv
 
 # Start a command in the background, in a new session. Its output goes to the end of LOG. The shell
 # of make reads the command and its arguments one time. Bash gives them to setsid as "$@".
@@ -13,8 +14,9 @@ LOG := runs/monitor/output.log
 background = $(DC) bash -c \
 	'mkdir -p runs/monitor && setsid --fork "$$@" < /dev/null >> $(LOG) 2>&1' _ $(1)
 
-.PHONY: help container rebuild lock data split data-notebook train stop monitor score freeze \
-	freeze-analysis results results-notebook results-html startup-tests tests gpu-tests
+.PHONY: help container rebuild lock data test-data split data-notebook train train-one stop \
+	monitor gpu-limit score freeze freeze-analysis results results-notebook results-html \
+	startup-tests tests gpu-tests
 
 help: ## Show the list of the targets.
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-17s %s\n", $$1, $$2}'
@@ -33,6 +35,10 @@ data: ## Download train.csv into data/ and test its checksum.
 	  curl --fail --location --output train.csv.part $(DATA_URL) && \
 	  echo "$(DATA_SHA256)  train.csv.part" | sha256sum --check && mv train.csv.part train.csv'
 
+test-data: ## After the approval of the official test, download test.csv into data/.
+	$(DC) bash -c 'mkdir -p data && cd data && \
+	  curl --fail --location --output test.csv.part $(TEST_URL) && mv test.csv.part test.csv'
+
 split: ## Make the training set and the two validation sets.
 	$(DC) python -m bdh_sudoku.split
 
@@ -43,12 +49,19 @@ data-notebook: ## Run notebook 1 and save its outputs.
 train: ## Start the training script in the background. CONFIG and USED_HOURS are optional.
 	$(call background,python -m bdh_sudoku.run_training $(CONFIG) $(USED_HOURS:%=--used-hours %))
 
+train-one: ## Run the trainer one time in the foreground, with no monitor. Give CONFIG.
+	$(if $(CONFIG),,$(error Give the config file of the run in CONFIG))
+	$(DC) python -m bdh_sudoku.train $(CONFIG) $(if $(RESUME),--resume)
+
 stop: ## Stop the training script and its run.
 	$(DC) pkill -f 'bdh_sudoku[.]run_training'
 
 monitor: ## Show the status and the last messages each 30 seconds.
 	$(DC) watch -n 30 \
 	  'python -m json.tool runs/monitor/status.json; tail -n 5 runs/monitor/messages.log'
+
+gpu-limit: ## Show the temperature of the GPU and its distance to the limit.
+	$(DC) nvidia-smi --query-gpu=temperature.gpu,temperature.gpu.tlimit --format=csv
 
 score: ## Start the evaluation script in the background. Give its arguments in ARGS.
 	$(if $(ARGS),,$(error Give the arguments of the evaluation script in ARGS))
