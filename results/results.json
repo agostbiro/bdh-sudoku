@@ -9,7 +9,7 @@
   "src/bdh_sudoku/analysis.py": "8c536b3305e14cfe1439a475a7c3526eddacda9d3c13d154ab997815741228a4",
   "src/bdh_sudoku/propagation.py": "94b8b8f3cf94b214af79562d00fd21876a8570109fcf8c40fde8f2b7408676d6",
   "src/bdh_sudoku/results.py": "23a14c1d778826106d5ba05c8d5c478e4c6d60868d41b1ad77cf6fe25f8b8067",
-  "src/bdh_sudoku/report.py": "57c5011fc3aa5804bb6704710dc240185761ec2a9463395984eb6799a20fa9cb"
+  "src/bdh_sudoku/report.py": "a264a1a34de12e4f35196e8e22d2ba8ca03850d1050b52cece9a50002c034f09"
  },
  "score_files_sha256": "f41ed14710c63812909e2eefbbead886860997348a5d91f7613743b5c7df8c84",
  "decisions": {
@@ -12027,7 +12027,7 @@
   "confidence": "the same"
  },
  "analysis_freeze": {
-  "time": "2026-12-02T09:59:54+00:00",
+  "time": "2026-12-04T21:54:35+00:00",
   "code": {
    "src/bdh_sudoku/analysis.py": "8c536b3305e14cfe1439a475a7c3526eddacda9d3c13d154ab997815741228a4",
    "src/bdh_sudoku/propagation.py": "94b8b8f3cf94b214af79562d00fd21876a8570109fcf8c40fde8f2b7408676d6",

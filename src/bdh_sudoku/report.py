@@ -1397,16 +1397,20 @@ def claims_table(results):
     if final in results["models"]:
         values = [v for v in choice["differences"] if v["first"] == final][0]
         claims = {
-            "higher": "In this run, more training increased the selection score of the winner.",
-            "lower": "In this run, more training decreased the selection score of the winner.",
-            "not clear": "In this run, the change of the selection score after more training is "
-            "not clear.",
+            "higher": "In this run, the final model solved more random selection puzzles than the "
+            "search model of the winner.",
+            "lower": "In this run, the final model solved fewer random selection puzzles than the "
+            "search model of the winner.",
+            "not clear": "In this run, the difference between the final model and the search model "
+            "of the winner on the random selection puzzles is not clear.",
         }
         rows.append(
             (
                 claims[direction(values)],
                 f"`{final}` minus `{choice['winner']}`: {difference_text(values)}",
-                "The same selection puzzles also selected the winner.",
+                "The same selection puzzles also selected the winner. The final run had more "
+                "updates and a different schedule of the learning rate. Thus the difference does "
+                "not show the effect of more updates alone. Each layer count has one seed.",
             )
         )
     confirmation = confirmation_record(results)
@@ -1434,10 +1438,14 @@ def claims_table(results):
         conclusion = found[-1][1]["conclusions"]["gap"]  # The same rule as in question 8.
         claim = "The generalization gap is not clear."
         if conclusion["clear"]:
-            claim = "The model solves training puzzles more often than held-out puzzles."
+            claim = (
+                "In at least 95% of the samples, the model solved training puzzles more often "
+                "than held-out puzzles."
+            )
             if not conclusion["value"]:
                 claim = (
-                    "The model does not solve training puzzles more often than held-out puzzles."
+                    "In at least 95% of the samples, the model did not solve training puzzles more "
+                    "often than held-out puzzles."
                 )
         rows.append(
             (
