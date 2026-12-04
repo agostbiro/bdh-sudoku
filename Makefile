@@ -1,0 +1,81 @@
+# This file has the commands of the project. Run `make` on the host. The scripts of the project run
+# in the dev container of this folder. The README tells the order of the targets. `make` with no
+# target shows the list of the targets.
+
+DC := devcontainer exec --workspace-folder .
+
+DATA_URL := https://huggingface.co/datasets/sapientinc/sudoku-extreme/resolve/58942f96baeb572ca3127e2a9e9c70f330783d6b/train.csv
+DATA_SHA256 := 64b46674db0148e0d73a16346dadeb2b1c00824d3fca3f85b2ae7037f6b4b38e
+
+# Start a command in the background, in a new session. Its output goes to the end of LOG. The shell
+# of make reads the command and its arguments one time. Bash gives them to setsid as "$@".
+LOG := runs/monitor/output.log
+background = $(DC) bash -c \
+	'mkdir -p runs/monitor && setsid --fork "$$@" < /dev/null >> $(LOG) 2>&1' _ $(1)
+
+.PHONY: help container rebuild lock data split data-notebook train stop monitor score freeze \
+	freeze-analysis results results-notebook results-html startup-tests tests gpu-tests
+
+help: ## Show the list of the targets.
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-17s %s\n", $$1, $$2}'
+
+container: ## Make the dev container and install the packages.
+	devcontainer up --workspace-folder . --frozen-lockfile
+
+rebuild: ## Remove the old container of this folder and make a new one.
+	devcontainer up --workspace-folder . --remove-existing-container --frozen-lockfile
+
+lock: ## Make requirements.lock again from requirements.in.
+	$(DC) bash .devcontainer/lock.sh
+
+data: ## Download train.csv into data/ and test its checksum.
+	$(DC) bash -c 'mkdir -p data && cd data && \
+	  curl --fail --location --output train.csv.part $(DATA_URL) && \
+	  echo "$(DATA_SHA256)  train.csv.part" | sha256sum --check && mv train.csv.part train.csv'
+
+split: ## Make the training set and the two validation sets.
+	$(DC) python -m bdh_sudoku.split
+
+data-notebook: ## Run notebook 1 and save its outputs.
+	$(DC) jupyter nbconvert --to notebook --execute --inplace \
+	  --ExecutePreprocessor.record_timing=False notebooks/data.ipynb
+
+train: ## Start the training script in the background. CONFIG and USED_HOURS are optional.
+	$(call background,python -m bdh_sudoku.run_training $(CONFIG) $(USED_HOURS:%=--used-hours %))
+
+stop: ## Stop the training script and its run.
+	$(DC) pkill -f 'bdh_sudoku[.]run_training'
+
+monitor: ## Show the status and the last messages each 30 seconds.
+	$(DC) watch -n 30 \
+	  'python -m json.tool runs/monitor/status.json; tail -n 5 runs/monitor/messages.log'
+
+score: ## Start the evaluation script in the background. Give its arguments in ARGS.
+	$(if $(ARGS),,$(error Give the arguments of the evaluation script in ARGS))
+	$(call background,python -m bdh_sudoku.evaluate $(ARGS))
+
+freeze: ## Freeze the official model. Give the folder of its selection score in SCORE.
+	$(if $(SCORE),,$(error Give the folder of the selection score in SCORE))
+	$(DC) python -m bdh_sudoku.evaluate freeze $(SCORE)
+
+freeze-analysis: ## Save the checksums of the analysis code and the analysis of the official model.
+	$(DC) python -m bdh_sudoku.results --freeze
+
+results: ## Make the public results in results/.
+	$(DC) python -m bdh_sudoku.results
+
+results-notebook: ## Run notebook 2 and save its outputs.
+	$(DC) jupyter nbconvert --to notebook --execute --inplace \
+	  --ExecutePreprocessor.record_timing=False notebooks/results.ipynb
+
+results-html: ## Make the HTML copy of notebook 2.
+	$(DC) jupyter nbconvert --to html notebooks/results.ipynb
+
+startup-tests: ## Do the startup tests.
+	$(DC) python -m bdh_sudoku.startup_tests
+
+tests: ## Do the tests that use only the CPU.
+	$(DC) python -m pytest
+
+gpu-tests: ## Do the test that uses the GPU.
+	$(DC) python -m pytest -m gpu

@@ -13,9 +13,10 @@ This is an independent project. It is not affiliated with Pathway.
 
 ## Quick start
 
-The project needs Docker, the NVIDIA Container Toolkit and the `devcontainer` command. It also needs
-an NVIDIA graphics processing unit (GPU) with 16 GB of memory and native bf16 (bfloat16). Use the
-commands in a Git clone of the repo.
+The project needs Docker, the NVIDIA Container Toolkit, the `devcontainer` command and GNU Make. It
+also needs an NVIDIA graphics processing unit (GPU) with 16 GB of memory and native bf16 (bfloat16).
+Use the commands in a Git clone of the repo. The file `Makefile` has the commands. Run `make` on the
+host. The scripts of the project run in the dev container. `make` with no target shows the targets.
 
 The search trains three models with 1, 2 and 4 layers, with 62,500 updates each. The final run
 continues the best search model to update 125,000.
@@ -23,19 +24,15 @@ continues the best search model to update 125,000.
 ### 1. Make the dev container
 
 ```bash
-devcontainer up --workspace-folder . --frozen-lockfile
+make container
 ```
 
 ### 2. Download the data
 
-This command downloads `train.csv` (about 719 MB) into the folder `data/`:
+This command downloads `train.csv` (about 719 MB) into the folder `data/` and tests its checksum:
 
 ```bash
-devcontainer exec --workspace-folder . bash -c 'mkdir -p data && cd data &&
-  curl --fail --location --output train.csv.part \
-    https://huggingface.co/datasets/sapientinc/sudoku-extreme/resolve/58942f96baeb572ca3127e2a9e9c70f330783d6b/train.csv &&
-  echo "64b46674db0148e0d73a16346dadeb2b1c00824d3fca3f85b2ae7037f6b4b38e  train.csv.part" |
-  sha256sum --check && mv train.csv.part train.csv'
+make data
 ```
 
 ### 3. Make the split
@@ -43,17 +40,17 @@ devcontainer exec --workspace-folder . bash -c 'mkdir -p data && cd data &&
 This command makes a training set and two validation sets (selection and confirmation):
 
 ```bash
-devcontainer exec --workspace-folder . python -m bdh_sudoku.split
+make split
 ```
 
 ### 4. Train the search models
 
-This command starts the training script in the background. The script does the three search runs using 1, 2 and 4 layer models,
-one after another. The section [Training script](#training-script) tells how to stop and restart it.
+This command starts the training script in the background. The script does the three search runs
+with 1, 2 and 4 layers, one after another. The section [Training script](#training-script) tells how
+to stop and restart it.
 
 ```bash
-devcontainer exec --workspace-folder . bash -c 'mkdir -p runs/monitor &&
-  setsid --fork python -m bdh_sudoku.run_training < /dev/null >> runs/monitor/output.log 2>&1'
+make train
 ```
 
 ### 5. Monitor the jobs
@@ -62,8 +59,7 @@ This command shows the status and the last messages each 30 seconds. Push Ctrl+C
 display. The section [Training script](#training-script) tells what the status means.
 
 ```bash
-devcontainer exec --workspace-folder . watch -n 30 \
-  'python -m json.tool runs/monitor/status.json; tail -n 5 runs/monitor/messages.log'
+make monitor
 ```
 
 ### 6. Score the search models
@@ -72,8 +68,7 @@ After the search, this command scores the three models on the selection set. The
 [Scores](#scores) tells how to find the winner.
 
 ```bash
-devcontainer exec --workspace-folder . bash -c 'mkdir -p runs/monitor &&
-  setsid --fork python -m bdh_sudoku.evaluate selection < /dev/null >> runs/monitor/output.log 2>&1'
+make score ARGS=selection
 ```
 
 ### 7. Do the final run
@@ -81,17 +76,13 @@ devcontainer exec --workspace-folder . bash -c 'mkdir -p runs/monitor &&
 This command continues the winner from update 50,000. The example uses the model with 2 layers.
 
 ```bash
-devcontainer exec --workspace-folder . bash -c 'mkdir -p runs/monitor &&
-  setsid --fork python -m bdh_sudoku.run_training configs/final_2.json \
-    < /dev/null >> runs/monitor/output.log 2>&1'
+make train CONFIG=configs/final_2.json
 ```
 
 ### 8. Score the final model
 
 ```bash
-devcontainer exec --workspace-folder . bash -c 'mkdir -p runs/monitor &&
-  setsid --fork python -m bdh_sudoku.evaluate selection final_2/named/update_00125000.pt \
-    < /dev/null >> runs/monitor/output.log 2>&1'
+make score ARGS="selection final_2/named/update_00125000.pt"
 ```
 
 The section [Scores](#scores) gives the next steps: the choice and the freeze of the official model
@@ -115,13 +106,13 @@ This command makes a new container and installs the packages. If there is an old
 this folder, the command first removes it.
 
 ```bash
-devcontainer up --workspace-folder . --remove-existing-container --frozen-lockfile
+make rebuild
 ```
 
 After a change of `requirements.in`, this command makes `requirements.lock` again:
 
 ```bash
-devcontainer exec --workspace-folder . bash .devcontainer/lock.sh
+make lock
 ```
 
 After a change of `requirements.lock` or of the container config, make a new container.
@@ -177,8 +168,7 @@ split of this project. This command runs the notebook from top to bottom in a ne
 its outputs:
 
 ```bash
-devcontainer exec --workspace-folder . jupyter nbconvert --to notebook --execute --inplace \
-  --ExecutePreprocessor.record_timing=False notebooks/data.ipynb
+make data-notebook
 ```
 
 ## Model
@@ -257,23 +247,23 @@ stop, the script replaces the status file about each 15 seconds. If its state is
 time is more than 2 minutes old, the script is not active. The status file has only the active
 warnings. The file `runs/monitor/messages.log` has all warnings.
 
-After a stop, use the start command again, with no `--used-hours`. For a final run, put its config
-file after `bdh_sudoku.run_training`, for example `configs/final_2.json`.
+After a stop, use the start command again, with no `USED_HOURS`. For a final run, give its config
+file in `CONFIG`, for example `make train CONFIG=configs/final_2.json`.
 
 This command stops the script and its run:
 
 ```bash
-devcontainer exec --workspace-folder . pkill -f 'bdh_sudoku[.]run_training'
+make stop
 ```
 
 The script sends SIGTERM to the trainer and waits for its checkpoint. After that, the state is
 `stopped`.
 
 All jobs together can use 168 GPU hours. The script saves the total time in `runs/total_hours.json`,
-and it stops a job before this limit. If other GPU jobs used time before the first run, use
-`--used-hours` for the first start, for example `--used-hours 2`. After that, the file has this
-time. Do not use the option again. If the script cannot read the file, it stops with an error. It
-does not start again from 0. During a job, the total also has a reserve of 195 seconds. If the
+and it stops a job before this limit. If other GPU jobs used time before the first run, give
+this time for the first start. For 2 hours, use `make train USED_HOURS=2`. After that, the file has
+this time. Do not give the time again. If the script cannot read the file, it stops with an error.
+It does not start again from 0. During a job, the total also has a reserve of 195 seconds. If the
 script dies during a job, the total can be up to about 195 seconds too high. If the trainer also
 does not stop in 180 seconds, the total can be too low.
 
@@ -301,12 +291,12 @@ start. After the three search runs, this command scores their models on the sele
 in the background, as the training script does:
 
 ```bash
-devcontainer exec --workspace-folder . bash -c 'mkdir -p runs/monitor &&
-  setsid --fork python -m bdh_sudoku.evaluate selection < /dev/null >> runs/monitor/output.log 2>&1'
+make score ARGS=selection
 ```
 
-The status and the messages are in the same files as for the training script. After a stop, use the
-same command again. The results are in `runs/scores/`, and Git ignores this folder.
+The status and the messages are in the same files as for the training script. After the last job is
+complete, start the next job. After a stop, use the same command again. The results are in
+`runs/scores/`, and Git ignores this folder.
 
 The file `runs/monitor/messages.log` gives the number of solved random puzzles of each score. The
 search model with the most solved random selection puzzles is the winner. If two models are equal,
@@ -315,21 +305,18 @@ puzzles as the winner, it is the official model. If not, the search model of the
 official model.
 
 After the selection score of the final model, the jobs come in this order. For a background job,
-put its arguments in place of `evaluate selection` in the command above. The examples use the model
-with 2 layers.
+give its arguments in `ARGS`, as in the command above. The examples use the model with 2 layers.
 
-1. `evaluate training search_2/named/update_00062500.pt` scores the winner on 5,000 training
-   puzzles. If the final model is the official model, also use
-   `evaluate training final_2/named/update_00125000.pt`.
-2. `devcontainer exec --workspace-folder . python -m bdh_sudoku.evaluate freeze NAME` freezes the
-   official model in the foreground. `NAME` is the folder of its selection score in `runs/scores/`,
-   for example `selection_final_2_125000_run1`.
-3. `devcontainer exec --workspace-folder . python -m bdh_sudoku.results --freeze` saves the error
-   analysis of the official model.
-4. `evaluate repeat`, `evaluate confirmation`, `evaluate symmetry` and `evaluate more_passes` score
-   the frozen model, one after another.
-5. `evaluate test --approved "YYYY-MM-DD PERSON"` is the official test. The project owner must
-   approve it. It needs
+1. `make score ARGS="training search_2/named/update_00062500.pt"` scores the winner on 5,000
+   training puzzles. If the final model is the official model, also use
+   `make score ARGS="training final_2/named/update_00125000.pt"`.
+2. `make freeze SCORE=NAME` freezes the official model in the foreground. `NAME` is the folder of
+   its selection score in `runs/scores/`, for example `selection_final_2_125000_run1`.
+3. `make freeze-analysis` saves the error analysis of the official model.
+4. `make score ARGS=repeat`, `make score ARGS=confirmation`, `make score ARGS=symmetry` and
+   `make score ARGS=more_passes` score the frozen model, one after another.
+5. `make score ARGS='test --approved "YYYY-MM-DD PERSON"'` is the official test. The project owner
+   must approve it. It needs
    [`test.csv`](https://huggingface.co/datasets/sapientinc/sudoku-extreme/resolve/58942f96baeb572ca3127e2a9e9c70f330783d6b/test.csv)
    in `data/`.
 6. The section [Results](#results) gives the commands that make the public results and run
@@ -342,12 +329,12 @@ the GPU memory, and they test a resume and a branch. On an NVIDIA GeForce RTX 50
 minutes. They need the same data as a training run. This command does them:
 
 ```bash
-devcontainer exec --workspace-folder . python -m bdh_sudoku.startup_tests
+make startup-tests
 ```
 
 If they stop early, use the same command again. The results are in `startup_tests/`, and Git ignores
 this folder. For the first start of the training script, include the value `total_hours` of
-`summary.json` in its option `--used-hours`. The module `bdh_sudoku.startup_tests` describes the
+`summary.json` in `USED_HOURS`. The module `bdh_sudoku.startup_tests` describes the
 parts, the exit code and the files, and it names the GPU monitor.
 
 ## Results
@@ -358,7 +345,7 @@ of the choice, the decisions of the project owner and the freeze of the analysis
 saves the results in `results/`:
 
 ```bash
-devcontainer exec --workspace-folder . python -m bdh_sudoku.results
+make results
 ```
 
 Notebook 2 (`notebooks/results.ipynb`) shows the results and the error analysis. It reads only the
@@ -366,22 +353,21 @@ files in `results/`. It needs no GPU, no dataset file and no model file. This co
 notebook from top to bottom in a new kernel and saves its outputs:
 
 ```bash
-devcontainer exec --workspace-folder . jupyter nbconvert --to notebook --execute --inplace \
-  --ExecutePreprocessor.record_timing=False notebooks/results.ipynb
+make results-notebook
 ```
 
 After the freeze of the official model, and before the repeat test and the confirmation score, use
-`python -m bdh_sudoku.results --freeze`. It saves the checksums of the analysis code and the error
-analysis of the official model on the selection set. The module describes the order of the commands.
-The command writes in `results/`. A score job stops if its work tree changes. Thus do not use the
-command in a work tree where the evaluation script is active.
+`make freeze-analysis`. It saves the checksums of the analysis code and the error analysis of the
+official model on the selection set. The module `bdh_sudoku.results` describes the order of the
+commands. The command writes in `results/`. A score job stops if its work tree changes. Thus do not
+use the command in a work tree where the evaluation script is active.
 
 The files in `results/` of this repo come from made-up results (`tests/made_up_results.py`).
 
 This command makes the HTML copy of the notebook:
 
 ```bash
-devcontainer exec --workspace-folder . jupyter nbconvert --to html notebooks/results.ipynb
+make results-html
 ```
 
 [The calculation match](docs/calculation_match.md) gives the counted operations of the model and
@@ -392,13 +378,13 @@ of TRM-MLP.
 All tests use only made-up data. This command does the tests that use only the CPU:
 
 ```bash
-devcontainer exec --workspace-folder . python -m pytest
+make tests
 ```
 
 This command does one test that uses the GPU. The first command does not start it:
 
 ```bash
-devcontainer exec --workspace-folder . python -m pytest -m gpu
+make gpu-tests
 ```
 
 For each pull request, GitHub starts the CPU tests.
