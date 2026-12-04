@@ -48,7 +48,7 @@ devcontainer exec --workspace-folder . python -m bdh_sudoku.split
 
 ### 4. Train the search models
 
-This command starts the training script in the background. The script does the three search runs,
+This command starts the training script in the background. The script does the three search runs using 1, 2 and 4 layer models,
 one after another. The section [Training script](#training-script) tells how to stop and restart it.
 
 ```bash
