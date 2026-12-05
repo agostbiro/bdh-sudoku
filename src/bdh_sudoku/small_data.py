@@ -1,33 +1,36 @@
 """The study with 1,000 training puzzles (BDH-1k).
 
-The study trains BDH on 1,000 puzzles of the training set and compares it with `search_2`, which
-trained on the full training set, and with the published result of TRM-MLP (87.4%). Each run uses
-the main trainer, the settings of `search_2` and a new random symmetry for each use of a puzzle.
-Only the training puzzles and the seed can be different.
+The study trains the Dragon Hatchling (BDH) model on 1,000 puzzles of the training set. It compares
+these runs with `search_2`, which used the full training set. It also compares them with the
+published result of TRM-MLP (87.4%). Each run uses the main trainer and the settings of `search_2`.
+Each use of a puzzle gets a new random symmetry. Only the training puzzles and the seed can be
+different.
 
-- Run 1: draw 1, 1,000 puzzles of the training set, with the seed of `search_2`.
-- Run 2: draw 2, 1,000 different puzzles of the training set, with a new seed.
-- Run 3: draw 3, 1,000 puzzles of the hardest lists in the training set, with the seed of run 1.
+- Run 1 uses draw 1, 1,000 puzzles of the training set. It has the seed of `search_2`.
+- Run 2 uses draw 2, 1,000 different puzzles of the training set. It has a new seed.
+- Run 3 uses draw 3, 1,000 puzzles of the hardest lists in the training set. It has the seed of
+  run 1.
 
-A draw takes its puzzles at random from the training set of the split. Each puzzle has the same
-chance. The split never puts the puzzles of one solution grid in two sets. Thus no training puzzle
-of the study is on a grid of the selection set or the confirmation set.
+Draws 1 and 2 take their puzzles at random from the training set of the split. Each puzzle of the
+training set has the same chance. Draw 3 takes its puzzles at random from the puzzles of the
+hardest lists in the training set. Each of these puzzles has the same chance. The split never puts
+the puzzles of one solution grid in two sets. Thus no training puzzle of the study is on a grid of
+the selection set or the confirmation set.
 
-These commands do the work of the study. Each one uses the data and the runs folder of the main
-project:
+These commands use the data of the main project:
 
     python -m bdh_sudoku.small_data check
     python -m bdh_sudoku.small_data train
 
-- `check` tests the three draws and the training data on the CPU. It uses no GPU.
-- `train` does the three runs, one after another, with the training script of the main project
-  (`bdh_sudoku.run_training`). It also uses its GPU monitor and its stops. After a stop, the same
-  command continues the runs.
+- `check` tests the three draws and the training data on the central processing unit (CPU).
+- `train` does the three runs, one after another, on the graphics processing unit (GPU). It uses
+  the training script of the main project (`bdh_sudoku.run_training`) with its GPU monitor and its
+  stops. After a stop, the same command continues the runs.
 
-The study has its own runs folder, `runs/small_data/`, with its own lock, total time and scores. The
-limit of the study is 72 GPU hours. This limit is separate from the 168 hours of the main project.
-The study also gets the lock of the main project. Thus no job of the main project can run at the
-same time.
+The `train` command uses the runs folder of the study, `runs/small_data/`, with its own lock and
+total time. The limit of the study is 72 GPU hours. This limit is separate from the 168 hours of
+the main project. The command also gets the lock of the main project. Thus no job of the main
+project can run at the same time. `bdh_sudoku.small_data_scores` does the scores of the study.
 """
 
 import argparse
@@ -36,6 +39,7 @@ import fcntl
 import json
 import signal
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -82,9 +86,10 @@ def split_config(config):
 def open_study_run(config, runs, puzzles, arrays, device, resume=False):
     """Return the trainer, the folder and the training rows of a study run.
 
-    The trainer of the main project uses the seed in `bdh_sudoku.train.SEED` for all random draws.
-    Thus the function sets this seed before it makes the trainer. Only the training rows of the
-    arrays change. The progress puzzles stay the same as in the runs of the main project.
+    The trainer of the main project uses the seed in `bdh_sudoku.train.SEED` for the start weights,
+    the order of the puzzles, the symmetries and the steps with no gradient. Thus the function sets
+    this seed before it makes the trainer. Only the training rows of the arrays change. The progress
+    puzzles have their own fixed seed. They stay the same as in the runs of the main project.
     """
     trainer_config, seed, (draw_seed, source) = split_config(config)
     rows = draw_rows(arrays, puzzles, draw_seed, source)
@@ -137,13 +142,13 @@ def use_study_folder():
 
 @contextlib.contextmanager
 def main_lock(parser):
-    """Get the lock of the main project. If a script of the main project has it, end with an error."""
+    """Get the lock of the main project. If a main script has the lock, end with an error."""
     (MAIN_RUNS / "monitor").mkdir(parents=True, exist_ok=True)
     with open(MAIN_RUNS / "monitor" / "lock", "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            parser.error("A script of the main project or its job is active.")
+            parser.error("A script of the main project or of the study, or its job, is active.")
         yield
 
 
@@ -169,32 +174,39 @@ def train_main(args, parser):
 
 
 def check_draw(puzzles, arrays, config, hardest):
-    """Test the draw and the training data of one study run. Return the list of the problems."""
-    trainer_config, seed, (draw_seed, source) = split_config(config)
-    rows = draw_rows(arrays, puzzles, draw_seed, source)
-    settings = train.new_run_settings(trainer_config)
+    """Test the draw and the training data of one study run. Return the rows and the problems.
+
+    The test makes the trainer of the run on the CPU in a temporary folder. It uses the same
+    function as the training command.
+    """
+    source = config["draw_source"]
+    old_seed = train.SEED
+    try:
+        with tempfile.TemporaryDirectory() as runs:
+            cpu = torch.device("cpu")
+            trainer, _, rows = open_study_run(config, Path(runs), puzzles, arrays, cpu)
+            groups = -(-DRAW_SIZE // trainer.settings.group_size)
+            used = np.concatenate([trainer.draws.next_group()[0].numpy() for _ in range(groups)])
+    finally:
+        train.SEED = old_seed
     held_out = np.concatenate([arrays["selection"], arrays["confirmation"]])
     problems = []
-    if len(np.unique(rows)) != DRAW_SIZE or not np.isin(rows, arrays["training"]).all():
-        problems.append("The draw does not have 1,000 different rows of the training set.")
+    if not len(rows) == len(np.unique(rows)) == DRAW_SIZE:
+        problems.append("The draw does not have 1,000 different rows.")
+    if not np.isin(rows, arrays["training"]).all():
+        problems.append("A row of the draw is not in the training set.")
     if np.isin(arrays["grids"][rows], arrays["grids"][held_out]).any():
         problems.append("A row of the draw has a solution grid of a held-out set.")
     if source == "hardest_lists" and not hardest[rows].all():
         problems.append("A row of the draw is not in the hardest lists.")
-    study_arrays = arrays | {"training": rows}
-    training_data = train.TrainingData(puzzles, study_arrays, settings, torch.device("cpu"))
-    if not np.array_equal(training_data.clues.numpy(), puzzles.clues[rows]):
+    data_ = trainer.data
+    training = (data_.rows, data_.clues.numpy(), data_.solutions.numpy())
+    if not all(map(np.array_equal, training, (rows, puzzles.clues[rows], puzzles.solutions[rows]))):
         problems.append("The training data does not have the puzzles of the draw.")
-    progress = train.progress_rows(arrays, settings.progress_puzzles)
-    if not np.array_equal(training_data.progress_clues.numpy(), puzzles.clues[progress]):
+    progress = train.progress_rows(arrays, trainer.settings.progress_puzzles)
+    found = (data_.progress_clues.numpy(), data_.progress_solutions.numpy())
+    if not all(map(np.array_equal, found, (puzzles.clues[progress], puzzles.solutions[progress]))):
         problems.append("The progress puzzles are different from the main runs.")
-    old_seed, train.SEED = train.SEED, seed
-    try:
-        draws = train.Draws(settings, DRAW_SIZE)
-        groups = -(-DRAW_SIZE // settings.group_size)
-        used = np.concatenate([draws.next_group()[0].numpy() for _ in range(groups)])
-    finally:
-        train.SEED = old_seed
     if not np.array_equal(np.sort(used[:DRAW_SIZE]), np.arange(DRAW_SIZE)):
         problems.append("The first use of all puzzles does not use each puzzle one time.")
     return rows, problems

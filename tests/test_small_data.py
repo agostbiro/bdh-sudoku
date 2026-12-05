@@ -2,7 +2,8 @@
 
 A draw takes different rows of the training set. A study run is the same as a run of the main
 trainer on the rows of its draw, with the seed of its config. The training script of the study uses
-its own runs folder and limit. It cannot start while a script of the main project has its lock.
+its own runs folder and limit. If a script of the main project has its lock, the training script of
+the study cannot start. The check finds a draw with a wrong row.
 """
 
 import argparse
@@ -35,7 +36,7 @@ HARDEST = split.group_masks(PUZZLES, ARRAYS["grids"])["hardest_lists"]
 DRAW_SIZE = small_data.DRAW_SIZE  # The tests change this constant.
 SIZE = 6  # The tests use draws of 6 puzzles.
 
-# The settings of a small run. One update uses 6 puzzles: one use of all puzzles of the draw.
+# The settings of a small run. One update uses 6 puzzles. Thus each update uses all puzzles once.
 SMALL = {
     "layers": 2,
     "p_max": 3,
@@ -86,7 +87,7 @@ def test_made_up_training_set_has_enough_puzzles_of_the_hardest_lists():
 @pytest.mark.parametrize("source", small_data.SOURCES)
 def test_draw_has_different_sorted_rows_of_the_training_set(source):
     rows = small_data.draw_rows(ARRAYS, PUZZLES, 5, source)
-    assert len(np.unique(rows)) == SIZE and np.array_equal(rows, np.sort(rows))
+    assert len(rows) == len(np.unique(rows)) == SIZE and np.array_equal(rows, np.sort(rows))
     assert np.isin(rows, ARRAYS["training"]).all()
     assert HARDEST[rows].all() or source == "training"
     np.testing.assert_array_equal(small_data.draw_rows(ARRAYS, PUZZLES, 5, source), rows)
@@ -148,7 +149,7 @@ def test_study_run_is_the_same_as_a_main_run_on_its_draw(tmp_path):
     assert [line["loss"] for line in trainer.log] == [line["loss"] for line in control.log]
 
 
-def test_seed_of_the_config_changes_the_training_but_not_the_draw(tmp_path):
+def test_seed_of_the_config_changes_the_start_weights_but_not_the_draw(tmp_path):
     first, _, first_rows = open_study_run(tmp_path, study_config(name="a", seed=11))
     second, _, second_rows = open_study_run(tmp_path, study_config(name="b", seed=13))
     np.testing.assert_array_equal(first_rows, second_rows)
@@ -188,13 +189,30 @@ def test_trainer_command_saves_the_draw_and_the_run(tmp_path, monkeypatch):
     config = study_config()
     path = write_config(tmp_path, config)
     args = SimpleNamespace(config=path, runs=tmp_path / "runs", split=None, train=None)
-    small_data.trainer_main(SimpleNamespace(**vars(args), resume=False), argparse.ArgumentParser())
+    parser = argparse.ArgumentParser()
+    # The first command stops after update 2. The second command continues the run.
+    real = train.train
+
+    def stop_at_update_2(trainer, folder, should_stop):
+        return real(trainer, folder, lambda: trainer.updates == 2)
+
+    monkeypatch.setattr(train, "train", stop_at_update_2)
+    with pytest.raises(SystemExit) as error:
+        small_data.trainer_main(SimpleNamespace(**vars(args), resume=False), parser)
+    assert error.value.code == train.STOPPED
+    monkeypatch.setattr(train, "train", real)
+    train.SEED = 71001  # A new process starts with the default seed.
+    small_data.trainer_main(SimpleNamespace(**vars(args), resume=True), parser)
     folder = tmp_path / "runs" / "run_1"
     saved = json.loads((folder / "draw.json").read_text())
     rows = small_data.draw_rows(ARRAYS, PUZZLES, 12, "training")
     assert saved == {"draw_seed": 12, "draw_source": "training", "rows": rows.tolist()}
     assert checkpoint.number_of_updates(checkpoint.latest(folder)) == SMALL["updates"]
     assert json.loads((folder / "settings.json").read_text())["seed"] == 11
+    control, control_folder, _ = open_study_run(tmp_path / "control")
+    assert train.train(control, control_folder)
+    weights = checkpoint.load(checkpoint.latest(folder))["model"]
+    assert all(torch.equal(weights[key], control.model.state_dict()[key]) for key in weights)
 
 
 # ---- The training script ----
@@ -252,7 +270,8 @@ def test_training_script_does_not_start_while_the_main_project_has_its_lock(fold
     with open(folder / "runs" / "monitor" / "lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         assert train_command(folder, ["run_1"]) == 2
-    assert "A script of the main project or its job is active." in capsys.readouterr().err
+    error = "A script of the main project or of the study, or its job, is active."
+    assert error in capsys.readouterr().err
     assert not (folder / "calls").exists()
 
 
@@ -266,11 +285,16 @@ def test_training_script_stops_at_the_limit_of_the_study(folder):
     assert "of 72 hours" in status["message"]
 
 
-def test_trainer_command_of_the_script_starts():
-    result = run_training.subprocess.run(
-        [*small_data.TRAINER, "--help"], capture_output=True, text=True, check=True
-    )
-    assert "check" in result.stdout and "train" in result.stdout
+def test_command_gives_the_config_and_the_resume_option_to_the_trainer(monkeypatch):
+    calls = []
+    monkeypatch.setattr(small_data, "trainer_main", lambda args, parser: calls.append(args))
+    monkeypatch.setattr(sys, "argv", ["small_data", "trainer", "a.json", "--resume"])
+    small_data.main()
+    assert calls[0].config.name == "a.json" and calls[0].resume
+    monkeypatch.setattr(small_data, "train_main", lambda args, parser: calls.append(args))
+    monkeypatch.setattr(sys, "argv", ["small_data", "train"])
+    small_data.main()
+    assert calls[1].configs == small_data.CONFIGS
 
 
 # ---- The configs and the check ----
@@ -283,6 +307,7 @@ def test_configs_are_the_planned_runs_with_the_settings_of_search_2():
         "run_2": (72004, 72002, "training"),
         "run_3": (71001, 72003, "hardest_lists"),
     }
+    assert [path.stem for path in small_data.CONFIGS] == ["run_1", "run_2", "run_3"]
     for path in small_data.CONFIGS:
         config = json.loads(path.read_text())
         trainer_config, seed, draw = small_data.split_config(config)
@@ -315,14 +340,42 @@ def test_check_finds_two_draws_that_are_the_same(tmp_path, monkeypatch):
         small_data.check(None, None, configs)
 
 
-def test_check_finds_a_draw_on_a_grid_of_a_held_out_set(tmp_path, monkeypatch):
-    # A wrong split puts one grid in the training set and in the confirmation set.
-    shared = ARRAYS["grids"][ARRAYS["confirmation"][0]]
-    training = np.union1d(ARRAYS["training"], np.flatnonzero(ARRAYS["grids"] == shared))
-    arrays = ARRAYS | {"training": training.astype(np.int32)}
-    for seed in range(200):
-        config = study_config(draw_seed=seed)
-        rows, problems = small_data.check_draw(PUZZLES, arrays, config, HARDEST)
-        if np.isin(arrays["grids"][rows], shared).any():
-            break
+def test_check_finds_a_draw_on_a_grid_of_a_held_out_set():
+    # A wrong split puts one row of a confirmation grid in the training set. The other rows of this
+    # grid stay in the confirmation set.
+    counts = np.bincount(ARRAYS["grids"][ARRAYS["confirmation"]])
+    row = next(row for row in ARRAYS["confirmation"] if counts[ARRAYS["grids"][row]] > 1)
+    arrays = ARRAYS | {
+        "training": np.append(ARRAYS["training"], row).astype(np.int32),
+        "confirmation": ARRAYS["confirmation"][ARRAYS["confirmation"] != row],
+    }
+    assert not np.isin(arrays["training"], arrays["confirmation"]).any()
+    draws = (small_data.draw_rows(arrays, PUZZLES, n, "training") for n in range(500))
+    seed = next(n for n, rows in enumerate(draws) if row in rows)
+    rows, problems = small_data.check_draw(PUZZLES, arrays, study_config(draw_seed=seed), HARDEST)
+    assert row in rows
     assert problems == ["A row of the draw has a solution grid of a held-out set."]
+
+
+@pytest.mark.parametrize(
+    ("rows", "problem"),
+    [
+        (lambda rows: np.append(rows[:-1], rows[0]), "does not have 1,000 different rows."),
+        (lambda rows: np.append(rows[:-1], ARRAYS["selection"][0]), "is not in the training set."),
+    ],
+)
+def test_check_finds_a_wrong_row_in_a_draw(monkeypatch, rows, problem):
+    real = small_data.draw_rows
+    monkeypatch.setattr(small_data, "draw_rows", lambda *values: rows(real(*values)))
+    _, problems = small_data.check_draw(PUZZLES, ARRAYS, study_config(), HARDEST)
+    assert any(text.endswith(problem) for text in problems)
+
+
+def test_check_finds_a_draw_that_is_not_only_of_the_hardest_lists(monkeypatch):
+    config = study_config(source="hardest_lists")
+    other = ARRAYS["training"][~HARDEST[ARRAYS["training"]]][0]
+    real = small_data.draw_rows
+    wrong = lambda *values: np.sort(np.append(real(*values)[1:], other))  # noqa: E731
+    monkeypatch.setattr(small_data, "draw_rows", wrong)
+    _, problems = small_data.check_draw(PUZZLES, ARRAYS, config, HARDEST)
+    assert problems == ["A row of the draw is not in the hardest lists."]
