@@ -372,6 +372,29 @@ make results-html
 [The calculation match](docs/calculation_match.md) gives the counted operations of the model and
 of TRM-MLP.
 
+## Study with 1,000 training puzzles
+
+The study trains BDH on 1,000 puzzles of the training set. It compares these runs with `search_2`,
+which used all puzzles of the training set. The module `bdh_sudoku.small_data` describes the three
+runs and their draws. The configs are in `configs/small_data/`.
+
+This command tests the draws on the CPU:
+
+```bash
+make small-data-check
+```
+
+This command starts the three runs in the background:
+
+```bash
+make small-data-train
+```
+
+The study has its own folder, `runs/small_data/`, with its own total time and status. The runs can
+use 72 GPU hours. This limit is separate from the 168 hours of the main project. The study cannot
+start while a script of the main project is active. To stop the runs, use `make small-data-stop`.
+To continue them, use `make small-data-train` again.
+
 ## Tests
 
 All tests use only made-up data. This command does the tests that use only the CPU:
