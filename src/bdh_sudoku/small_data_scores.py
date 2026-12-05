@@ -65,6 +65,7 @@ REPORT_PASSES = (358, 672, 4_096)  # The saved points of the confirmation tables
 TEST_REPORT_PASSES = (358, 672)  # The saved points of the test table.
 TRM_SCORE = 87.4  # The published test score of TRM-MLP after training on 1,000 puzzles (percent).
 HOURS = {"confirmation": 1.35, "training": 0.1, "test": 2.2}  # The estimates of the plan (hours).
+CODE_TEST_HOURS = 0.25  # The estimate of the plan for the test of the score code (hours).
 POINTS = 3  # The size of a difference for a statement (percentage points).
 STATEMENT_1 = (
     "With these settings, BDH trained on 1,000 puzzles scored {direction} than BDH trained on the "
@@ -183,7 +184,9 @@ def code_test_problem(folder):
 
 def budget_problem(hours, job):
     """Return the reason to stop if the score can take the total above the limit, or None."""
-    estimate = HOURS[job["kind"]]
+    # Only the test of the score code uses the official model.
+    code_test = job["model"] == evaluate.FROZEN_WEIGHTS
+    estimate = CODE_TEST_HOURS if code_test else HOURS[job["kind"]]
     if hours + estimate > run_training.LIMIT_HOURS:
         used = f"The jobs used {hours:.2f} of {run_training.LIMIT_HOURS} hours."
         return f"{used} The next score can use {estimate} hours."

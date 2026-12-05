@@ -20,6 +20,7 @@ import torch
 from made_up import made_up_puzzles
 
 from bdh_sudoku import (
+    analysis,
     checkpoint,
     evaluate,
     model,
@@ -245,6 +246,15 @@ def test_command_stops_if_the_next_score_can_take_the_total_above_the_limit(
     assert "The next score can use 2.2 hours." in status(runs)["message"]
 
 
+def test_code_test_uses_its_own_estimate(runs, score_command, monkeypatch):
+    study_folder(runs).mkdir(exist_ok=True)
+    (study_folder(runs) / "total_hours.json").write_text(json.dumps({"hours": 71.0}))
+    monkeypatch.setattr(small_data_scores, "CODE_TEST", official_counts(runs))
+    assert score_command() == run_training.STOPPED
+    assert score_command.launched == ["confirmation_official_run1"]
+    assert "The next score can use 1.35 hours." in status(runs)["message"]
+
+
 def test_jobs_have_the_planned_models_sets_and_passes(runs):
     small_data.use_study_folder()
     jobs = small_data_scores.study_jobs()
@@ -396,9 +406,11 @@ def test_report_differences_use_the_planned_pairs_signs_and_points(
     runs, score_command, monkeypatch
 ):
     """Each model solves its puzzles at the point of the report. It solves the other puzzles at the
-    other points."""
+    other points. On the test set, run 1 solves all puzzles. The figure has a saved point that is
+    not in the tables."""
     monkeypatch.setattr(small_data_scores, "code_test_problem", lambda folder: None)
     assert score_command() == 0
+    monkeypatch.setattr(small_data_scores, "REPORT_PASSES", (2, 8))
     real = small_data_scores.load_correct
 
     def rule(name, count):
@@ -410,6 +422,8 @@ def test_report_differences_use_the_planned_pairs_signs_and_points(
         passes, correct = real(folder, solutions)
         name = next(name for name in (*MODELS, "official") if f"_{name}_" in folder.name)
         solved = rule(name, correct.shape[1])
+        if folder.name.startswith("test_run_1_"):
+            solved[:] = True
         correct[:] = ~solved
         correct[passes.index(2 if folder.name.startswith("test_") else 8)] = solved
         return passes, correct
@@ -436,11 +450,19 @@ def test_report_differences_use_the_planned_pairs_signs_and_points(
     assert figure["passes"] == [2, 4, 8]
     assert figure["percent"] == pytest.approx([100 - share["run_2"]] * 2 + [share["run_2"]])
 
-    gap = report["training_puzzles"]["run_1"]["gap_at_4096"]
-    assert gap["difference"] == pytest.approx(100 * rule("run_1", 6).mean() - share["run_1"])
+    assert table["run_2"]["overall"]["passes"] == [2, 8]
+
+    gap = report["training_puzzles"]["run_2"]["gap_at_4096"]
+    draw = ARRAYS["training"][1:7]
+    grids = ARRAYS["grids"][ARRAYS["confirmation"]]
+    expected, _ = analysis.share_gap(
+        rule("run_2", 6), ARRAYS["grids"][draw], rule("run_2", count)[random], grids[random]
+    )
+    assert gap["difference"] == pytest.approx(100 * expected["difference"])
+    assert gap["margin"] == pytest.approx([100 * end for end in expected["margin"]])
 
     tests = len(TEST_PUZZLES.clues)
     differences = report["comparison_2"]["differences_at_358"]
-    for name in ("run_1", "run_2"):
-        assert differences[name] == pytest.approx(100 * rule(name, tests).mean() - 87.4)
-    assert report["comparison_2"]["statement"].endswith("by 3 points or more.")
+    assert differences["run_1"] == pytest.approx(100 - 87.4)
+    assert differences["run_2"] == pytest.approx(100 * rule("run_2", tests).mean() - 87.4)
+    assert report["comparison_2"]["statement"] == small_data_scores.NO_AGREEMENT_2
