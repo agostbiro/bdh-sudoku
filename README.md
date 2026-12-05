@@ -390,10 +390,25 @@ This command starts the three runs in the background:
 make small-data-train
 ```
 
-The study has its own folder, `runs/small_data/`, with its own total time and status. The runs can
-use 72 GPU hours. This limit is separate from the 168 hours of the main project. The study cannot
-start while a script of the main project is active. To stop the runs, use `make small-data-stop`.
-To continue them, use `make small-data-train` again.
+The study has its own folder, `runs/small_data/`, with its own total time and status. The runs and
+the scores can use 72 GPU hours. This limit is separate from the 168 hours of the main project. If
+a script of the main project has its lock, the scripts of the study cannot start. To stop a script
+of the study, use `make small-data-stop`. To continue, use the same command again.
+
+After the runs, this command starts the scores of the study in the background:
+
+```bash
+make small-data-score
+```
+
+The module `bdh_sudoku.small_data_scores` describes the scores. The study also scores four models
+on `test.csv`. Thus the official test is not the only use of `test.csv`.
+
+This command writes the totals of the study in `runs/small_data/report.json`. It uses only the CPU:
+
+```bash
+make small-data-report
+```
 
 ## Tests
 

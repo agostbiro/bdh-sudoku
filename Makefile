@@ -16,7 +16,8 @@ background = $(DC) bash -c \
 
 .PHONY: help container rebuild lock data test-data split data-notebook train train-one stop \
 	monitor gpu-limit score freeze freeze-analysis results results-notebook results-html \
-	startup-tests tests gpu-tests small-data-check small-data-train small-data-stop
+	startup-tests tests gpu-tests small-data-check small-data-train small-data-stop \
+	small-data-score small-data-report
 
 help: ## Show the list of the targets.
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-17s %s\n", $$1, $$2}'
@@ -100,5 +101,12 @@ small-data-train: ## Start the runs of the study with 1,000 puzzles in the backg
 	$(DC) bash -c 'mkdir -p runs/small_data/monitor && setsid --fork "$$@" < /dev/null \
 	  >> runs/small_data/monitor/output.log 2>&1' _ python -m bdh_sudoku.small_data train
 
-small-data-stop: ## Stop the training script of the study and its run.
-	$(DC) pkill -f 'bdh_sudoku[.]small_data train$$'
+small-data-score: ## Start the scores of the study with 1,000 puzzles in the background.
+	$(DC) bash -c 'mkdir -p runs/small_data/monitor && setsid --fork "$$@" < /dev/null \
+	  >> runs/small_data/monitor/output.log 2>&1' _ python -m bdh_sudoku.small_data_scores score
+
+small-data-report: ## Write the totals of the study with 1,000 puzzles.
+	$(DC) python -m bdh_sudoku.small_data_scores report
+
+small-data-stop: ## Stop the training script or the score script of the study, and its job.
+	$(DC) pkill -f 'bdh_sudoku[.]small_data(_scores score| train)$$'
