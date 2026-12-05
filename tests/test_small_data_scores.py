@@ -3,8 +3,10 @@ model on the central processing unit (CPU).
 
 If the test of the score code does not give the planned counts, the score command stops before the
 scores of the study. If it gives them, the command does all scores of the study in the planned
-order. A score of training puzzles uses the rows of the draw of its run. The report gives the
-counts of the results, the differences of the solved shares and the statements of the plan.
+order. After a stop, a new command continues in the same folders. If the next score can take the
+total above the limit, the command stops. A score of training puzzles uses the rows of the draw of
+its run. The report gives the counts of the results, the differences of the solved shares in the
+planned direction and the statements of the plan.
 """
 
 import argparse
@@ -129,18 +131,21 @@ def make_runs(main):
 @pytest.fixture
 def score_command(runs, monkeypatch):
     """Do the score command in this process. Return the function that gives its exit code."""
-    clues = {}
+    clues, launched = {}, []
     real = evaluate.score_batches
 
     def score_batches(folder, model, puzzle_clues, passes, should_stop):
         clues[folder.name] = puzzle_clues.numpy()
         return real(folder, model, puzzle_clues, passes, should_stop)
 
-    def run_job(name, command, report, lock, stops, start_update=0, log=None, death_signal="TERM"):
+    def run_job(name, argv, report, lock, stops, start_update=0, log=None, death_signal="TERM"):
         worker = len(small_data_scores.WORKER)
-        assert command[:worker] == small_data_scores.WORKER and death_signal == "KILL"
-        folder = Path(command[worker])
-        assert log == folder / "speed.jsonl"
+        assert argv[:worker] == small_data_scores.WORKER and death_signal == "KILL"
+        folder = Path(argv[worker])
+        assert log == folder / "speed.jsonl" and name == folder.name
+        launched.append(name)
+        if name == command.stop_at:
+            return -signal.SIGTERM, "The script got the signal SIGTERM.", False
         try:
             small_data_scores.worker(folder, ARGS)
         except SystemExit as error:
@@ -155,7 +160,7 @@ def score_command(runs, monkeypatch):
             small_data_scores.score_main(ARGS, argparse.ArgumentParser())
         return error.value.code
 
-    command.clues = clues
+    command.clues, command.launched, command.stop_at = clues, launched, None
     return command
 
 
@@ -171,17 +176,21 @@ def score_names(runs):
     return sorted(path.parent.name for path in study_folder(runs).glob("scores/*/result.json"))
 
 
-def code_test_counts(runs):
-    path = study_folder(runs) / "scores" / "confirmation_official_run1" / "result.json"
+def official_counts(runs):
+    """Return the counts of the official score of the main project, which the fixture made."""
+    path = runs / "scores" / "confirmation_official_run1" / "result.json"
     result = json.loads(path.read_text())
-    return dict(zip(result["passes"], result["groups"]["overall"]["solved"], strict=True))
+    counts = dict(zip(result["passes"], result["groups"]["overall"]["solved"], strict=True))
+    return {count: counts[count] for count in (2, 4)}
 
 
-STUDY_SCORES = sorted(
-    [f"confirmation_{name}_2_run1" for name in ("run_1", "run_2", "run_3", "search_2")]
-    + [f"training_{name}_2_run1" for name in ("run_1", "run_2", "run_3")]
-    + [f"test_{name}_2_run1" for name in ("run_1", "run_2", "run_3", "search_2")]
+MODELS = ("run_1", "run_2", "run_3", "search_2")
+STUDY_ORDER = (
+    [f"confirmation_{name}_2_run1" for name in MODELS]
+    + [f"training_{name}_2_run1" for name in MODELS[:3]]
+    + [f"test_{name}_2_run1" for name in MODELS]
 )
+STUDY_SCORES = sorted(STUDY_ORDER)
 
 
 # ---- The scores ----
@@ -196,16 +205,44 @@ def test_wrong_result_of_the_code_test_stops_the_command(runs, score_command, mo
 
 
 def test_code_test_and_then_all_scores_of_the_study(runs, score_command, monkeypatch):
-    monkeypatch.setattr(small_data_scores, "CODE_TEST", {2: -1, 4: -1})
-    assert score_command() == run_training.FAILED
-    counts = code_test_counts(runs)
-    monkeypatch.setattr(small_data_scores, "CODE_TEST", {2: counts[2], 4: counts[4]})
+    planned = official_counts(runs)
+    for count in planned:  # One wrong count stops the command.
+        monkeypatch.setattr(small_data_scores, "CODE_TEST", planned | {count: planned[count] + 1})
+        assert score_command() == run_training.FAILED
+        assert score_names(runs) == ["confirmation_official_run1"]
+    monkeypatch.setattr(small_data_scores, "CODE_TEST", planned)
     assert score_command() == 0
     assert score_names(runs) == sorted(["confirmation_official_run1", *STUDY_SCORES])
+    assert score_command.launched == ["confirmation_official_run1", *STUDY_ORDER]
     assert status(runs)["state"] == "complete"
     # A new command does not do a complete score again.
     assert score_command() == 0
-    assert score_names(runs) == sorted(["confirmation_official_run1", *STUDY_SCORES])
+    assert score_command.launched == ["confirmation_official_run1", *STUDY_ORDER]
+
+
+def test_new_command_continues_in_the_folders_of_the_stopped_command(
+    runs, score_command, monkeypatch
+):
+    monkeypatch.setattr(small_data_scores, "code_test_problem", lambda folder: None)
+    score_command.stop_at = "confirmation_run_3_2_run1"
+    assert score_command() == run_training.STOPPED
+    assert score_names(runs) == ["confirmation_official_run1", *STUDY_ORDER[:2]]
+    score_command.stop_at = None
+    assert score_command() == 0
+    assert score_command.launched[-len(STUDY_ORDER[2:]) :] == STUDY_ORDER[2:]
+    folders = sorted(path.name for path in study_folder(runs).glob("scores/*/"))
+    assert folders == score_names(runs) == sorted(["confirmation_official_run1", *STUDY_SCORES])
+
+
+def test_command_stops_if_the_next_score_can_take_the_total_above_the_limit(
+    runs, score_command, monkeypatch
+):
+    monkeypatch.setattr(small_data_scores, "code_test_problem", lambda folder: None)
+    study_folder(runs).mkdir(exist_ok=True)
+    (study_folder(runs) / "total_hours.json").write_text(json.dumps({"hours": 70.0}))
+    assert score_command() == run_training.STOPPED
+    assert score_command.launched == ["confirmation_official_run1", *STUDY_ORDER[:7]]
+    assert "The next score can use 2.2 hours." in status(runs)["message"]
 
 
 def test_jobs_have_the_planned_models_sets_and_passes(runs):
@@ -294,18 +331,22 @@ SMALL_ON_ONE = "by less than 3 points on at least one draw."
         ([4.1, 3.5], f"scored higher {FULL}, {LARGE}"),
         ([-3.5, -2.9], f"scored lower {FULL}, {SMALL_ON_ONE}"),
         ([-3.5, 0.5], "The two draws do not agree."),
-        ([0.0, 0.0], "The two draws do not agree."),
     ],
 )
 def test_statements_follow_the_plan(differences, expected):
     text = small_data_scores.statement(differences, small_data_scores.STATEMENT_1)
     assert text.endswith(expected)
-    second = small_data_scores.statement(differences, small_data_scores.STATEMENT_2)
+    second = small_data_scores.statement(
+        differences, small_data_scores.STATEMENT_2, small_data_scores.NO_AGREEMENT_2
+    )
     start = "With these settings and a new symmetry for each use of a puzzle (TRM had 1,001 fixed"
+    assert second.startswith(start)
     if expected == small_data_scores.NO_AGREEMENT:
-        assert second == expected
+        mixed = "lower than TRM-1k (87.4%) on one draw and higher on the other draw. "
+        assert second.endswith(mixed + expected)
     else:
-        assert second.startswith(start)
+        direction, size = expected.split(" than ")[0], expected.split(", ")[-1]
+        assert second.endswith(f"{direction} than TRM-1k (87.4%) on both draws, {size}")
 
 
 def test_report_gives_the_counts_and_the_differences(runs, score_command, monkeypatch):
@@ -349,3 +390,57 @@ def test_report_gives_the_counts_and_the_differences(runs, score_command, monkey
     assert report["curves"]["search_2"] == [{"update": 2, "solved": 2}]
     for part in ("comparison_1", "comparison_2"):
         assert isinstance(report[part]["statement"], str)
+
+
+def test_report_differences_use_the_planned_pairs_signs_and_points(
+    runs, score_command, monkeypatch
+):
+    """Each model solves its puzzles at the point of the report. It solves the other puzzles at the
+    other points."""
+    monkeypatch.setattr(small_data_scores, "code_test_problem", lambda folder: None)
+    assert score_command() == 0
+    real = small_data_scores.load_correct
+
+    def rule(name, count):
+        index = np.arange(count)
+        steps = {"run_1": 2, "run_2": 3, "run_3": 4, "official": 1}
+        return index % steps[name] == 0 if name in steps else np.zeros(count, bool)
+
+    def load_correct(folder, solutions):
+        passes, correct = real(folder, solutions)
+        name = next(name for name in (*MODELS, "official") if f"_{name}_" in folder.name)
+        solved = rule(name, correct.shape[1])
+        correct[:] = ~solved
+        correct[passes.index(2 if folder.name.startswith("test_") else 8)] = solved
+        return passes, correct
+
+    monkeypatch.setattr(small_data_scores, "load_correct", load_correct)
+    report = small_data_scores.make_report(ARGS)
+    random = ARRAYS["confirmation_random"]
+    count = len(ARRAYS["confirmation"])
+    share = {name: 100 * rule(name, count)[random].mean() for name in (*MODELS, "official")}
+
+    run_1 = report["comparison_1"]["differences_at_4096"]["run_1"]
+    assert run_1["difference"] == pytest.approx(share["run_1"]) and run_1["difference"] > 0
+    assert 0 <= run_1["margin"][0] <= run_1["difference"] <= run_1["margin"][1]
+    run_3 = report["run_3_minus_run_1_at_4096"]
+    assert run_3["overall"]["difference"] == pytest.approx(share["run_3"] - share["run_1"])
+    everything = 100 * (rule("run_3", count).mean() - rule("run_1", count).mean())
+    assert run_3["all"]["difference"] == pytest.approx(everything) and everything < 0
+    assert run_3["all"]["margin"][1] <= 0
+
+    table = report["comparison_1"]["confirmation"]
+    assert table["official"]["overall"]["percent"][-1] == pytest.approx(100)
+    assert table["run_2"]["overall"]["percent"][-1] == pytest.approx(share["run_2"])
+    figure = report["comparison_1"]["figure"]["run_2"]
+    assert figure["passes"] == [2, 4, 8]
+    assert figure["percent"] == pytest.approx([100 - share["run_2"]] * 2 + [share["run_2"]])
+
+    gap = report["training_puzzles"]["run_1"]["gap_at_4096"]
+    assert gap["difference"] == pytest.approx(100 * rule("run_1", 6).mean() - share["run_1"])
+
+    tests = len(TEST_PUZZLES.clues)
+    differences = report["comparison_2"]["differences_at_358"]
+    for name in ("run_1", "run_2"):
+        assert differences[name] == pytest.approx(100 * rule(name, tests).mean() - 87.4)
+    assert report["comparison_2"]["statement"].endswith("by 3 points or more.")

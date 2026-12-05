@@ -8,25 +8,26 @@ project:
 
 The `score` command does the scores of the study, one after another, on the graphics processing unit
 (GPU). It uses the score code of the main project (`bdh_sudoku.evaluate`). Thus the puzzles, their
-order and the batches are the same as in the scores of the official model. The command does the
-scores in this order:
+order and the batches are the same as in the scores of the official model. The command does these
+steps in this order:
 
-1. The test of the score code: the official model on the confirmation set, up to 672 passes. The
-   result must be the result of the main project: 38,057 solved puzzles at 358 passes and 38,541
-   at 672 passes. If the result is different, the command stops.
-2. The scores of runs 1, 2 and 3 and `search_2` on the confirmation set, at all saved points up to
+1. It tests the score code. It scores the official model on the confirmation set, up to 672 passes.
+   The result must be the result of the main project: 38,057 solved puzzles at 358 passes and
+   38,541 at 672 passes. If the result is different, the command stops.
+2. It scores runs 1, 2 and 3 and `search_2` on the confirmation set, at all saved points up to
    4,096 passes.
-3. The scores of the 1,000 training puzzles of each run, at the same points.
-4. The scores of runs 1, 2 and 3 and `search_2` on the test set, up to 672 passes.
+3. It scores the 1,000 training puzzles of each run, at the same points.
+4. It scores runs 1, 2 and 3 and `search_2` on the test set, up to 672 passes.
 
 Before the first score, the command makes sure that the checkpoint of `search_2` is the model of
 its selection score in the main project. The test scores use the test file of the official test.
 
 The command uses the training script of the study (`bdh_sudoku.small_data`): its lock, its total
-time, its limit of 72 hours and the lock of the main project. Each score runs in its own process,
-as in the main evaluator. If the command stops, use it again. It continues the scores. It does not
-do a complete score again if its job is the same. The folder of each score is in
-`runs/small_data/scores/`.
+time, its limit of 72 hours and the lock of the main project. Before each score, it adds the
+estimate of the plan to the hours that the jobs used. If the total is more than 72 hours, the
+command stops. Each score runs in its own process, as in the main evaluator. If the command stops,
+use it again. It continues the scores. If a complete score has the same job, the command does not
+do that score again. The folder of each score is in `runs/small_data/scores/`.
 
 The `report` command uses only the central processing unit (CPU). It writes the totals of the study
 in `runs/small_data/report.json`. It also writes the solved result of each puzzle in the folder of
@@ -63,16 +64,22 @@ WORKER = [sys.executable, "-m", "bdh_sudoku.small_data_scores", "worker"]
 REPORT_PASSES = (358, 672, 4_096)  # The saved points of the confirmation tables. 4,096 is last.
 TEST_REPORT_PASSES = (358, 672)  # The saved points of the test table.
 TRM_SCORE = 87.4  # The published test score of TRM-MLP after training on 1,000 puzzles (percent).
+HOURS = {"confirmation": 1.35, "training": 0.1, "test": 2.2}  # The estimates of the plan (hours).
 POINTS = 3  # The size of a difference for a statement (percentage points).
 STATEMENT_1 = (
     "With these settings, BDH trained on 1,000 puzzles scored {direction} than BDH trained on the "
     "full data on both draws, {size}."
 )
-STATEMENT_2 = (
+START_2 = (
     "With these settings and a new symmetry for each use of a puzzle (TRM had 1,001 fixed variants "
-    "of each puzzle), BDH-1k scored {direction} than TRM-1k (87.4%) on both draws, {size}."
+    "of each puzzle), BDH-1k scored "
 )
+STATEMENT_2 = START_2 + "{direction} than TRM-1k (87.4%) on both draws, {size}."
 NO_AGREEMENT = "The two draws do not agree."
+# A test score cannot be 87.4% exactly. Thus the two differences have different signs.
+NO_AGREEMENT_2 = (
+    START_2 + "lower than TRM-1k (87.4%) on one draw and higher on the other draw. " + NO_AGREEMENT
+)
 
 
 def study_code_sha256():
@@ -174,6 +181,15 @@ def code_test_problem(folder):
 # ---- The scores ----
 
 
+def budget_problem(hours, job):
+    """Return the reason to stop if the score can take the total above the limit, or None."""
+    estimate = HOURS[job["kind"]]
+    if hours + estimate > run_training.LIMIT_HOURS:
+        used = f"The jobs used {hours:.2f} of {run_training.LIMIT_HOURS} hours."
+        return f"{used} The next score can use {estimate} hours."
+    return None
+
+
 def run_scores(jobs, args, report, lock, stops):
     """Do each score in its own process. Return the exit code of the script and the folders.
 
@@ -185,7 +201,9 @@ def run_scores(jobs, args, report, lock, stops):
         if (folder / "result.json").exists():
             report.message(f"{folder.name}: The score is complete. The script skips it.")
             continue
-        code, reason, killed = None, run_training.early_stop(report.status["hours"], stops), False
+        hours, job = report.status["hours"], evaluate.read_json(folder / "job.json")
+        reason = run_training.early_stop(hours, stops) or budget_problem(hours, job)
+        code, killed = None, False
         if reason is None:
             event = "continue" if evaluate.in_ledger("start", folder) else "start"
             evaluate.add_to_ledger(event, folder)
@@ -240,8 +258,9 @@ def score_main(args, parser):
             report.message(problem, state="failed")
             code = run_training.FAILED
         elif code == 0:
-            jobs = [job for job in study_jobs() if complete_score(job) is None]
-            if jobs:
+            # The command gives all jobs to `run_scores`. Thus a new command uses the same folders.
+            jobs = study_jobs()
+            if any(complete_score(job) is None for job in jobs):
                 code, _ = run_scores(jobs, args, report, lock, stops)
             if code == 0:
                 report.message("All scores of the study are complete.", state="complete")
@@ -301,11 +320,11 @@ def difference(first, second, grids):
     return {"difference": 100 * result["difference"], "margin": [100 * x for x in result["margin"]]}
 
 
-def statement(differences, text):
+def statement(differences, text, no_agreement=NO_AGREEMENT):
     """Return the statement of the plan for the two differences, in percentage points."""
     signs = {int(np.sign(value)) for value in differences}
     if len(signs) != 1 or signs == {0}:
-        return NO_AGREEMENT
+        return no_agreement
     direction = "lower" if signs == {-1} else "higher"
     size = "by 3 points or more"
     if min(abs(value) for value in differences) < POINTS:
@@ -331,7 +350,7 @@ def make_report(args):
     models = finals | {"search_2": SEARCH_2, "official": evaluate.FROZEN_WEIGHTS}
     main_scores = small_data.MAIN_RUNS / "scores"
 
-    def correct_answers(kind, name, puzzle_set, rows, grids):
+    def all_answers(kind, name, puzzle_set, rows, grids):
         if name == "official":
             folder = main_scores / OFFICIAL_SCORES[kind]
         else:
@@ -339,18 +358,21 @@ def make_report(args):
         passes, correct = load_correct(folder, puzzle_set.solutions)
         if name != "official":
             save_solved(folder, passes, correct, rows, grids)
-        return at_points(passes, correct, REPORT_PASSES)
+        return passes, correct
 
-    # Comparison 1 and run 3: the confirmation set.
+    # Comparison 1 and run 3: the confirmation set. The group "all" has all 41,704 puzzles.
     rows = arrays["confirmation"]
     grids = arrays["grids"][rows]
     held_out = evaluate.make_set(puzzles, arrays["grids"], rows, arrays["confirmation_random"])
     groups = {name: held_out.groups[name] for name in ("overall", "hardest_lists")}
-    confirmation = {
-        name: correct_answers("confirmation", name, held_out, rows, grids) for name in models
-    }
-    last = len(REPORT_PASSES) - 1
+    groups["all"] = np.ones(len(rows), bool)
     random = groups["overall"]
+    confirmation, figure = {}, {}
+    for name in models:
+        passes, correct = all_answers("confirmation", name, held_out, rows, grids)
+        confirmation[name] = at_points(passes, correct, REPORT_PASSES)
+        figure[name] = {"passes": passes, "percent": (100 * correct[:, random].mean(1)).tolist()}
+    last = len(REPORT_PASSES) - 1
     table_1 = {
         name: {
             group: scores(correct[:, mask], grids[mask], REPORT_PASSES)
@@ -374,10 +396,14 @@ def make_report(args):
         draw = np.array(evaluate.read_json(run_training.RUNS / name / "draw.json")["rows"])
         draw_set = evaluate.make_set(puzzles, arrays["grids"], draw, np.ones(len(draw), bool))
         draw_grids = arrays["grids"][draw]
-        correct = correct_answers("training", name, draw_set, draw, draw_grids)
+        passes, correct = all_answers("training", name, draw_set, draw, draw_grids)
+        correct = at_points(passes, correct, REPORT_PASSES)
         gap, _ = analysis.share_gap(
             correct[last], draw_grids, confirmation[name][last][random], grids[random]
         )
+        # The gap and its margin are in percentage points, as the other differences.
+        gap["difference"] = None if gap["difference"] is None else 100 * gap["difference"]
+        gap["margin"] = None if gap["margin"] is None else [100 * end for end in gap["margin"]]
         training[name] = {"scores": scores(correct, draw_grids, REPORT_PASSES), "gap_at_4096": gap}
 
     # Comparison 2: the test set.
@@ -405,6 +431,7 @@ def make_report(args):
     return {
         "comparison_1": {
             "confirmation": table_1,
+            "figure": figure,
             "differences_at_4096": differences_1,
             "statement": statement([d["difference"] for d in differences_1.values()], STATEMENT_1),
         },
@@ -412,7 +439,7 @@ def make_report(args):
             "test": table_2,
             "trm_score": TRM_SCORE,
             "differences_at_358": differences_2,
-            "statement": statement(list(differences_2.values()), STATEMENT_2),
+            "statement": statement(list(differences_2.values()), STATEMENT_2, NO_AGREEMENT_2),
         },
         "run_3_minus_run_1_at_4096": run_3,
         "training_puzzles": training,

@@ -1,4 +1,5 @@
-"""These tests cover the study with 1,000 training puzzles. They use made-up puzzles on the CPU.
+"""These tests cover the study with 1,000 training puzzles. They use made-up puzzles on the central
+processing unit (CPU).
 
 A draw takes different rows of the training set. A study run is the same as a run of the main
 trainer on the rows of its draw, with the seed of its config. The training script of the study uses
@@ -36,7 +37,8 @@ HARDEST = split.group_masks(PUZZLES, ARRAYS["grids"])["hardest_lists"]
 DRAW_SIZE = small_data.DRAW_SIZE  # The tests change this constant.
 SIZE = 6  # The tests use draws of 6 puzzles.
 
-# The settings of a small run. One update uses 6 puzzles. Thus each update uses all puzzles once.
+# These are the settings of a small run. One update uses 6 puzzles. Thus each update uses all
+# puzzles once.
 SMALL = {
     "layers": 2,
     "p_max": 3,
@@ -288,7 +290,8 @@ def test_training_script_stops_at_the_limit_of_the_study(folder):
 def test_command_gives_the_config_and_the_resume_option_to_the_trainer(monkeypatch):
     calls = []
     monkeypatch.setattr(small_data, "trainer_main", lambda args, parser: calls.append(args))
-    monkeypatch.setattr(sys, "argv", ["small_data", "trainer", "a.json", "--resume"])
+    assert small_data.TRAINER[1:3] == ["-m", "bdh_sudoku.small_data"]
+    monkeypatch.setattr(sys, "argv", ["small_data", *small_data.TRAINER[3:], "a.json", "--resume"])
     small_data.main()
     assert calls[0].config.name == "a.json" and calls[0].resume
     monkeypatch.setattr(small_data, "train_main", lambda args, parser: calls.append(args))
@@ -360,7 +363,7 @@ def test_check_finds_a_draw_on_a_grid_of_a_held_out_set():
 @pytest.mark.parametrize(
     ("rows", "problem"),
     [
-        (lambda rows: np.append(rows[:-1], rows[0]), "does not have 1,000 different rows."),
+        (lambda rows: np.append(rows, rows[0]), "does not have 1,000 different rows."),
         (lambda rows: np.append(rows[:-1], ARRAYS["selection"][0]), "is not in the training set."),
     ],
 )

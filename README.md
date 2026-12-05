@@ -392,8 +392,9 @@ make small-data-train
 
 The study has its own folder, `runs/small_data/`, with its own total time and status. The runs and
 the scores can use 72 GPU hours. This limit is separate from the 168 hours of the main project. If
-a script of the main project has its lock, the scripts of the study cannot start. To stop a script
-of the study, use `make small-data-stop`. To continue, use the same command again.
+a script of the main project has its lock, `make small-data-train` and `make small-data-score`
+cannot start. To stop them, use `make small-data-stop`. To continue, use `make small-data-train` or
+`make small-data-score` again.
 
 After the runs, this command starts the scores of the study in the background:
 
@@ -402,7 +403,8 @@ make small-data-score
 ```
 
 The module `bdh_sudoku.small_data_scores` describes the scores. The study also scores four models
-on `test.csv`. Thus the official test is not the only use of `test.csv`.
+on `test.csv`. Thus the official test is not the only use of `test.csv`. The study also scores these
+models on the confirmation set. No choice of the study uses these scores.
 
 This command writes the totals of the study in `runs/small_data/report.json`. It uses only the CPU:
 

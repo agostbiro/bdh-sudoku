@@ -2,9 +2,9 @@
 
 The study trains the Dragon Hatchling (BDH) model on 1,000 puzzles of the training set. It compares
 these runs with `search_2`, which used the full training set. It also compares them with the
-published result of TRM-MLP (87.4%). Each run uses the main trainer and the settings of `search_2`.
-Each use of a puzzle gets a new random symmetry. Only the training puzzles and the seed can be
-different.
+published result of the Tiny Recursive Model with a multilayer perceptron (TRM-MLP), 87.4%. Each
+run uses the main trainer and the settings of `search_2`. Each use of a puzzle gets a new random
+symmetry. Only the training puzzles and the seed can be different.
 
 - Run 1 uses draw 1, 1,000 puzzles of the training set. It has the seed of `search_2`.
 - Run 2 uses draw 2, 1,000 different puzzles of the training set. It has a new seed.
@@ -86,10 +86,11 @@ def split_config(config):
 def open_study_run(config, runs, puzzles, arrays, device, resume=False):
     """Return the trainer, the folder and the training rows of a study run.
 
-    The trainer of the main project uses the seed in `bdh_sudoku.train.SEED` for the start weights,
-    the order of the puzzles, the symmetries and the steps with no gradient. Thus the function sets
-    this seed before it makes the trainer. Only the training rows of the arrays change. The progress
-    puzzles have their own fixed seed. They stay the same as in the runs of the main project.
+    The trainer of the main project uses the seed in `bdh_sudoku.train.SEED`. This seed gives the
+    start weights, the order of the puzzles, the symmetries and the steps with no gradient. Thus the
+    function sets this seed before it makes the trainer. Only the training rows of the arrays
+    change. The progress puzzles have their own fixed seed. They stay the same as in the runs of
+    the main project.
     """
     trainer_config, seed, (draw_seed, source) = split_config(config)
     rows = draw_rows(arrays, puzzles, draw_seed, source)
