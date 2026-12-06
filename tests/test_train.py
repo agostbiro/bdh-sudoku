@@ -156,6 +156,7 @@ def test_default_settings_are_the_recipe_of_the_search_runs():
         "checkpoint_minutes": 30,
         "named_every": 10_000,
         "log_every": 50,
+        "dropout": 0.0,
     }
     # All scores use the same batch size. It must divide the 10,000 puzzles.
     assert SCORE_BATCH == score.BATCH_SIZE == 1_000

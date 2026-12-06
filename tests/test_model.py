@@ -145,3 +145,19 @@ def test_gradient_agrees_with_small_changes_of_the_weights(reference, layers):
         expected = (larger - smaller) / (2 * change)
         assert abs(expected) > 1e-3
         assert (weight.grad * direction).sum().item() == pytest.approx(expected, rel=1e-4)
+
+
+def test_dropout_changes_only_the_training_mode():
+    puzzles = torch.from_numpy(random_clues(random_solutions(3, 5), 6))
+    plain = BDH(2, torch.Generator().manual_seed(1))
+    dropped = BDH(2, torch.Generator().manual_seed(1), dropout=0.5)
+
+    def logits(model):
+        v = v0 = model.embed(puzzles)
+        return model.logits(model.step(v, v0))
+
+    with torch.no_grad():
+        torch.manual_seed(2)
+        assert not torch.equal(logits(dropped), logits(plain))
+        dropped.eval()
+        assert torch.equal(logits(dropped), logits(plain))

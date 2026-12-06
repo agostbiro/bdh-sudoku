@@ -101,6 +101,7 @@ class Settings:
     checkpoint_minutes: float = 30
     named_every: int = 10_000  # Each multiple after the start has a named checkpoint.
     log_every: int = 50
+    dropout: float = 0.0  # The dropout of the model in training (see `bdh_sudoku.model`).
 
     def __post_init__(self):
         if self.r_steps % self.k_group:
@@ -236,8 +237,9 @@ class Trainer:
         self.device = device
         self.data = TrainingData(puzzles, arrays, settings, device)
         self.draws = Draws(settings, len(self.data.rows))
-        self.model = BDH(settings.layers, torch_generator(WEIGHTS)).to(device)
+        self.model = BDH(settings.layers, torch_generator(WEIGHTS), settings.dropout).to(device)
         self.ema = copy.deepcopy(self.model).requires_grad_(False)
+        self.ema.eval()  # The EMA weights do the progress scores. Thus they use no dropout.
         self.optimizer = torch.optim.AdamW(self.model.parameters(), fused=True)
         self.updates = 0  # The number of complete updates.
         self.window = []  # The loss, gradient norm and time of each update after the last log line.
@@ -413,7 +415,9 @@ def open_run(config, runs, puzzles, arrays, device, resume=False):
             settings = new_run_settings(config)
             same = record is None
         new = dataclasses.asdict(settings)
-        changed = [name for name in new if new[name] != state["settings"].get(name)]
+        # The checkpoints of older runs have no dropout. These runs have no dropout.
+        saved = {"dropout": 0.0} | state["settings"]
+        changed = [name for name in new if new[name] != saved.get(name)]
         if changed or not same:
             changed = changed or "branch"
             raise ValueError(f"A resume cannot change the settings of a run: {changed}.")

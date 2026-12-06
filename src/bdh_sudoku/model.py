@@ -53,13 +53,15 @@ class BDH(nn.Module):
 
     To use it, start with `v = v0 = model.embed(puzzles)`. Each step is `v = model.step(v, v0)`.
     After each step, `model.logits(v)` gives the logits. The generator makes the first weights.
+    If `dropout` is more than 0, the model uses dropout on y in training mode only.
     """
 
-    def __init__(self, layers, generator):
+    def __init__(self, layers, generator, dropout=0.0):
         super().__init__()
         if layers not in LAYER_COUNTS:
             raise ValueError(f"The number of layers must be 1, 2 or 4, and not {layers}.")
         self.layers = layers
+        self.dropout = dropout  # The dropout of y in training mode. 0 is no dropout.
         self.digit_emb = nn.Parameter(torch.empty(10, D))
         self.cell_emb = nn.Parameter(torch.empty(81, D))
         self.D_x = nn.Parameter(torch.empty(HEADS, D, NEURONS // HEADS))
@@ -82,6 +84,9 @@ class BDH(nn.Module):
         own_cell = torch.eye(81, dtype=torch.bool, device=v.device)
         a = (x @ x.mT).masked_fill(own_cell, 0.0) @ v
         y = F.relu(layer_norm(a).view(HEADS, n * 81, D) @ self.D_y).view_as(x) * x
+        if self.dropout and self.training:
+            # This is the place of the dropout in the code of the BDH paper.
+            y = F.dropout(y, self.dropout, training=True)
         # The first NEURONS / HEADS rows of E are for the first head, and so on.
         changes = y.view(HEADS, n * 81, -1) @ self.E.view(HEADS, -1, D)
         return layer_norm(v + layer_norm(changes.sum(0).view_as(v)))
