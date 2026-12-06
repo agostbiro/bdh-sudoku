@@ -247,7 +247,7 @@ def check(train_path, split_path, configs=CONFIGS):
 def main():
     parser = argparse.ArgumentParser(description="Do the work of the study with 1,000 puzzles.")
     parser.add_argument("command", choices=("check", "train", "trainer"))
-    parser.add_argument("config", nargs="?", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("config", nargs="*", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--resume", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--train", type=Path, default=REPO_DIR / "data" / "train.csv")
     parser.add_argument("--split", type=Path, default=REPO_DIR / "data" / "split")
@@ -256,9 +256,12 @@ def main():
     if args.command == "check":
         print(json.dumps(check(args.train, args.split), indent=1))
     elif args.command == "train":
-        args.configs = CONFIGS
+        args.configs = args.config or CONFIGS  # The pilots give their own config files.
         train_main(args, parser)
     else:
+        if len(args.config) != 1:
+            parser.error("The trainer needs one config file.")
+        args.config = args.config[0]
         trainer_main(args, parser)
 
 
