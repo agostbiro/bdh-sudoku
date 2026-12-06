@@ -102,6 +102,7 @@ class Settings:
     named_every: int = 10_000  # Each multiple after the start has a named checkpoint.
     log_every: int = 50
     dropout: float = 0.0  # The dropout of the model in training (see `bdh_sudoku.model`).
+    neurons: int | None = None  # The number of neurons of all heads. None is `model.NEURONS`.
 
     def __post_init__(self):
         if self.r_steps % self.k_group:
@@ -237,7 +238,8 @@ class Trainer:
         self.device = device
         self.data = TrainingData(puzzles, arrays, settings, device)
         self.draws = Draws(settings, len(self.data.rows))
-        self.model = BDH(settings.layers, torch_generator(WEIGHTS), settings.dropout).to(device)
+        weights = torch_generator(WEIGHTS)
+        self.model = BDH(settings.layers, weights, settings.dropout, settings.neurons).to(device)
         self.ema = copy.deepcopy(self.model).requires_grad_(False)
         self.ema.eval()  # The EMA weights do the progress scores. Thus they use no dropout.
         self.optimizer = torch.optim.AdamW(self.model.parameters(), fused=True)
@@ -415,8 +417,9 @@ def open_run(config, runs, puzzles, arrays, device, resume=False):
             settings = new_run_settings(config)
             same = record is None
         new = dataclasses.asdict(settings)
-        # The checkpoints of older runs have no dropout. These runs have no dropout.
-        saved = {"dropout": 0.0} | state["settings"]
+        # The checkpoints of older runs have no dropout and no number of neurons. These runs have
+        # no dropout and the default number of neurons.
+        saved = {"dropout": 0.0, "neurons": None} | state["settings"]
         changed = [name for name in new if new[name] != saved.get(name)]
         if changed or not same:
             changed = changed or "branch"

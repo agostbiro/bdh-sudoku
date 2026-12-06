@@ -161,3 +161,14 @@ def test_dropout_changes_only_the_training_mode():
         assert not torch.equal(logits(dropped), logits(plain))
         dropped.eval()
         assert torch.equal(logits(dropped), logits(plain))
+
+
+def test_model_with_fewer_neurons():
+    model = BDH(2, torch.Generator().manual_seed(1), neurons=2048)
+    assert sum(parameter.numel() for parameter in model.parameters()) == 1_598_464
+    puzzles = torch.from_numpy(random_clues(random_solutions(3, 5), 6))
+    with torch.no_grad():
+        v = v0 = model.embed(puzzles)
+        assert model.logits(model.step(v, v0)).shape == (3, 81, 9)
+    with pytest.raises(ValueError, match="multiple of 4"):
+        BDH(2, torch.Generator(), neurons=2050)
