@@ -1,0 +1,16 @@
+{
+ "name": "pilot_trm_optimizer",
+ "layers": 2,
+ "seed": 71001,
+ "draw_seed": 72001,
+ "draw_source": "training",
+ "updates": 20000,
+ "decay_start": 19999,
+ "progress_every": 2500,
+ "named_every": 5000,
+ "rate": 0.0001,
+ "last_rate": 0.0001,
+ "weight_decay": 1.0,
+ "beta_2": 0.95,
+ "warmup": 2000
+}

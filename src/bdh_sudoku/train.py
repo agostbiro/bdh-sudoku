@@ -101,6 +101,9 @@ class Settings:
     checkpoint_minutes: float = 30
     named_every: int = 10_000  # Each multiple after the start has a named checkpoint.
     log_every: int = 50
+    dropout: float = 0.0  # The dropout of the model in training (see `bdh_sudoku.model`).
+    neurons: int | None = None  # The number of neurons of all heads. None is `model.NEURONS`.
+    flood: float = 0.0  # The flood level of the loss (see `Trainer.update`). 0 is no flood.
 
     def __post_init__(self):
         if self.r_steps % self.k_group:
@@ -236,8 +239,10 @@ class Trainer:
         self.device = device
         self.data = TrainingData(puzzles, arrays, settings, device)
         self.draws = Draws(settings, len(self.data.rows))
-        self.model = BDH(settings.layers, torch_generator(WEIGHTS)).to(device)
+        weights = torch_generator(WEIGHTS)
+        self.model = BDH(settings.layers, weights, settings.dropout, settings.neurons).to(device)
         self.ema = copy.deepcopy(self.model).requires_grad_(False)
+        self.ema.eval()  # The EMA weights do the progress scores. Thus they use no dropout.
         self.optimizer = torch.optim.AdamW(self.model.parameters(), fused=True)
         self.updates = 0  # The number of complete updates.
         self.window = []  # The loss, gradient norm and time of each update after the last log line.
@@ -282,6 +287,11 @@ class Trainer:
         start = time.monotonic()
         loss = sum(self.group_loss() for _ in range(settings.groups))
         parameters = list(self.model.parameters())
+        if loss.item() < settings.flood:
+            # Flooding (Ishida et al., 2020): if the loss is less than the flood level, the update
+            # goes up the gradient. Thus the training loss stays near the flood level.
+            for parameter in parameters:
+                parameter.grad.neg_()
         norm = torch.nn.utils.clip_grad_norm_(parameters, settings.gradient_limit)
         loss, norm = loss.item(), norm.item()
         if not (math.isfinite(loss) and math.isfinite(norm)):
@@ -413,7 +423,10 @@ def open_run(config, runs, puzzles, arrays, device, resume=False):
             settings = new_run_settings(config)
             same = record is None
         new = dataclasses.asdict(settings)
-        changed = [name for name in new if new[name] != state["settings"].get(name)]
+        # The checkpoints of older runs have no dropout, no number of neurons and no flood level.
+        # These runs have no dropout, the default number of neurons and no flood.
+        saved = {"dropout": 0.0, "neurons": None, "flood": 0.0} | state["settings"]
+        changed = [name for name in new if new[name] != saved.get(name)]
         if changed or not same:
             changed = changed or "branch"
             raise ValueError(f"A resume cannot change the settings of a run: {changed}.")

@@ -1,0 +1,12 @@
+{
+ "name": "pilot_neurons_2048",
+ "layers": 2,
+ "seed": 71001,
+ "draw_seed": 72001,
+ "draw_source": "training",
+ "updates": 20000,
+ "decay_start": 19999,
+ "progress_every": 2500,
+ "named_every": 5000,
+ "neurons": 2048
+}

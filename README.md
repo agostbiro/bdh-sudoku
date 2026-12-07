@@ -372,6 +372,49 @@ make results-html
 [The calculation match](docs/calculation_match.md) gives the counted operations of the model and
 of TRM-MLP.
 
+## Study with 1,000 training puzzles
+
+The study trains BDH on 1,000 puzzles of the training set. It compares these runs with `search_2`,
+which used all puzzles of the training set. The module `bdh_sudoku.small_data` describes the three
+runs and their draws. The configs are in `configs/small_data/`.
+
+The owner stopped the study on 2026-12-07, after run 1 and five short pilots against overfitting.
+[The results of the study](docs/small_data_results.md) give the scores up to the stop.
+
+This command tests the draws on the CPU:
+
+```bash
+make small-data-check
+```
+
+This command starts the three runs in the background:
+
+```bash
+make small-data-train
+```
+
+The study has its own folder, `runs/small_data/`, with its own total time and status. The runs and
+the scores can use 72 GPU hours. This limit is separate from the 168 hours of the main project. If
+a script of the main project has its lock, `make small-data-train` and `make small-data-score`
+cannot start. To stop them, use `make small-data-stop`. To continue, use `make small-data-train` or
+`make small-data-score` again.
+
+After the runs, this command starts the scores of the study in the background:
+
+```bash
+make small-data-score
+```
+
+The module `bdh_sudoku.small_data_scores` describes the scores. The study also scores four models
+on `test.csv`. Thus the official test is not the only use of `test.csv`. The study also scores these
+models on the confirmation set. No choice of the study uses these scores.
+
+This command writes the totals of the study in `runs/small_data/report.json`. It uses only the CPU:
+
+```bash
+make small-data-report
+```
+
 ## Tests
 
 All tests use only made-up data. This command does the tests that use only the CPU:

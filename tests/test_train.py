@@ -156,6 +156,9 @@ def test_default_settings_are_the_recipe_of_the_search_runs():
         "checkpoint_minutes": 30,
         "named_every": 10_000,
         "log_every": 50,
+        "dropout": 0.0,
+        "neurons": None,
+        "flood": 0.0,
     }
     # All scores use the same batch size. It must divide the 10,000 puzzles.
     assert SCORE_BATCH == score.BATCH_SIZE == 1_000
@@ -514,6 +517,22 @@ def test_update_follows_the_recipe():
         # Use the exact weights again, so that small differences do not become larger.
         weights = copy.deepcopy(trainer.model.state_dict())
         ema = copy.deepcopy(trainer.ema.state_dict())
+
+
+def test_flood_level_reverses_the_gradient_of_a_lower_loss():
+    plain, low, flooded = new_trainer(), new_trainer(flood=1e-6), new_trainer(flood=100.0)
+    first = copy.deepcopy(plain.model.state_dict())
+    for trainer in (plain, low, flooded):
+        trainer.update()
+    settings = plain.settings
+    shrink = 1 - train.learning_rate(1, settings) * settings.weight_decay
+    for name, value in plain.model.state_dict().items():
+        # If the loss is more than the flood level, the update has no change.
+        torch.testing.assert_close(low.model.state_dict()[name], value, rtol=0, atol=0)
+        # The flooded step of Adam is the opposite of the normal step. The weight decay is the same.
+        total = value + flooded.model.state_dict()[name]
+        torch.testing.assert_close(total, 2 * shrink * first[name], rtol=0, atol=1e-6)
+    assert flooded.window[-1][0] == pytest.approx(plain.window[-1][0])  # The log has the real loss.
 
 
 @pytest.mark.parametrize("problem", ["loss", "gradient"])

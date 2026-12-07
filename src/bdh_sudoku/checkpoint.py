@@ -74,10 +74,13 @@ def load(path):
 def load_ema(path):
     """Return a model with the averaged weights (exponential moving average, EMA) of a checkpoint.
 
-    The checkpoint gives the number of layers, because the weights do not show it.
+    The checkpoint gives the number of layers, because the weights do not show it. It also gives
+    the number of neurons. The checkpoints of older runs do not have it. These runs have the
+    default number.
     """
     state = load(path)
-    model = BDH(state["settings"]["layers"], torch.Generator())
+    neurons = state["settings"].get("neurons")
+    model = BDH(state["settings"]["layers"], torch.Generator(), neurons=neurons)
     model.load_state_dict(state["ema"])
     return model
 

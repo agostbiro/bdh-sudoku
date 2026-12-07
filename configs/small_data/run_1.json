@@ -1,0 +1,7 @@
+{
+ "name": "run_1",
+ "layers": 2,
+ "seed": 71001,
+ "draw_seed": 72001,
+ "draw_source": "training"
+}
