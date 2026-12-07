@@ -378,6 +378,9 @@ The study trains BDH on 1,000 puzzles of the training set. It compares these run
 which used all puzzles of the training set. The module `bdh_sudoku.small_data` describes the three
 runs and their draws. The configs are in `configs/small_data/`.
 
+The owner stopped the study on 2026-12-07, after run 1 and five short pilots against overfitting.
+[The results of the study](docs/small_data_results.md) give the scores up to the stop.
+
 This command tests the draws on the CPU:
 
 ```bash
