@@ -103,6 +103,7 @@ class Settings:
     log_every: int = 50
     dropout: float = 0.0  # The dropout of the model in training (see `bdh_sudoku.model`).
     neurons: int | None = None  # The number of neurons of all heads. None is `model.NEURONS`.
+    flood: float = 0.0  # The flood level of the loss (see `Trainer.update`). 0 is no flood.
 
     def __post_init__(self):
         if self.r_steps % self.k_group:
@@ -286,6 +287,11 @@ class Trainer:
         start = time.monotonic()
         loss = sum(self.group_loss() for _ in range(settings.groups))
         parameters = list(self.model.parameters())
+        if loss.item() < settings.flood:
+            # Flooding (Ishida et al., 2020): if the loss is less than the flood level, the update
+            # goes up the gradient. Thus the training loss stays near the flood level.
+            for parameter in parameters:
+                parameter.grad.neg_()
         norm = torch.nn.utils.clip_grad_norm_(parameters, settings.gradient_limit)
         loss, norm = loss.item(), norm.item()
         if not (math.isfinite(loss) and math.isfinite(norm)):
@@ -417,9 +423,9 @@ def open_run(config, runs, puzzles, arrays, device, resume=False):
             settings = new_run_settings(config)
             same = record is None
         new = dataclasses.asdict(settings)
-        # The checkpoints of older runs have no dropout and no number of neurons. These runs have
-        # no dropout and the default number of neurons.
-        saved = {"dropout": 0.0, "neurons": None} | state["settings"]
+        # The checkpoints of older runs have no dropout, no number of neurons and no flood level.
+        # These runs have no dropout, the default number of neurons and no flood.
+        saved = {"dropout": 0.0, "neurons": None, "flood": 0.0} | state["settings"]
         changed = [name for name in new if new[name] != saved.get(name)]
         if changed or not same:
             changed = changed or "branch"

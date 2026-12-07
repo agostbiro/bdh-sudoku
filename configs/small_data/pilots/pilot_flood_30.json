@@ -1,0 +1,12 @@
+{
+ "name": "pilot_flood_30",
+ "layers": 2,
+ "seed": 71001,
+ "draw_seed": 72001,
+ "draw_source": "training",
+ "updates": 22500,
+ "decay_start": 22499,
+ "progress_every": 2500,
+ "named_every": 2500,
+ "flood": 0.3
+}
