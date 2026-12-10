@@ -373,6 +373,63 @@ weights:
 python -m bdh_sudoku.rule_copy.probabilistic --file data/train.csv --limit 10
 ```
 
+## Backtracking model
+
+The [backtracking notebook](notebooks/backtracking.ipynb) shows a second model. It is a model of
+the BDH family that solves a Sudoku with a backtracking search inside the model. Nobody trained
+it: the module `bdh_sudoku.backtracking.circuit` writes each weight. This part of the project does
+not use the split, the trained models or the rules of the official test. It never reads
+`test.csv`.
+
+- The state is the output of each neuron and one matrix of synapses. One round has four lines:
+  the input over a graph of neurons, linear attention on the synapses, the gated output and the
+  Hebbian rule. `bdh_sudoku.backtracking.kernel` has these lines.
+- The model reads the puzzle as a sequence of 81 tokens, one token in each round. A token is the
+  digit of a cell, 0 for an empty cell. Nothing outside the model sets a neuron. The Hebbian rule
+  writes each clue to a synapse in the round of its token, and the token of the last cell starts
+  the search.
+- The memory of the search is in the synapses: the clues, the removed candidates, the list of
+  what each level of the search removed, the guesses and the current level. At each rest of the
+  search, the outputs of all neurons can be set to 0 and the model goes on from the synapses.
+- The model stops by itself: when the grid is full, a round does not change the state. The model
+  has no limit of rounds.
+- The model has 12,178 neurons. It solves all 3,831,994 puzzles of `train.csv`. The model has no
+  learned weights, thus each of these puzzles is a test puzzle for it.
+
+The model reads a token in the way of the trained model of this project, with some differences:
+
+| | Trained model | Backtracking model |
+|---|---|---|
+| Token | The digit of a cell, 0 for an empty cell | The same |
+| Vector of a token | Digit embedding plus cell embedding | The same |
+| Size and numbers | 256 learned numbers, then a LayerNorm | 28 whole numbers that a program wrote, no LayerNorm |
+| From the vector to the neurons | A matrix and a ReLU, in each layer, on the current vector of each cell | A matrix (the encoder) and a ReLU, one time for each token |
+| Time | All 81 tokens at the same time, one set of neuron activity for each cell | One token in each round, one set of neurons for the whole grid |
+| How the cells meet | Attention between the cells in each layer | Each token with a digit writes a synapse, and the search reads the synapses |
+| Later input | The vectors of the tokens are added again after each step | No input after the last token |
+
+The activity of a token is added to the output y of the neurons and not to their input x. With
+empty synapses, each gate of this model is closed, and an input to x could not start anything.
+
+This command runs the model on all puzzles of `train.csv`. It uses only the CPU, with a fast form
+of the round in C (`kernel.c`) that gives the same numbers. The script gives each puzzle a limit
+of 4,000,000 rounds, so that it ends in a known time. It writes the result of each puzzle to
+`runs/backtracking/train.npz` and the public summary to `results/backtracking/summary.json`:
+
+```bash
+make backtracking
+```
+
+This command runs the notebook. The notebook reads the public summary. It also runs the model on
+some puzzles and compares the forms of the round:
+
+```bash
+make backtracking-notebook
+```
+
+The module `bdh_sudoku.backtracking.search` has the same search as a normal program. The tests
+use it to check each guess of the model.
+
 ## Tests
 
 Most tests use made-up data. Two tests read real files. One test reads the real results in

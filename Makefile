@@ -18,7 +18,7 @@ background = $(DC) bash -c \
 	monitor gpu-limit score freeze freeze-analysis results results-notebook results-html \
 	startup-tests tests gpu-tests interpretability-jobs interpretability-analysis \
 	interpretability-notebook interpretability-y-off interpretability-y-off-summary \
-	rule-copy-jobs rule-copy-analysis rule-copy-notebook
+	rule-copy-jobs rule-copy-analysis rule-copy-notebook backtracking backtracking-notebook
 
 help: ## Show the list of the targets.
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-26s %s\n", $$1, $$2}'
@@ -113,6 +113,13 @@ rule-copy-analysis: ## Make the summaries of the rule-based copy study in result
 rule-copy-notebook: ## Run the rule-based copy notebook and save its outputs.
 	$(DC) jupyter nbconvert --to notebook --execute --inplace \
 	  --ExecutePreprocessor.record_timing=False notebooks/rule_copy.ipynb
+
+backtracking: ## Run the backtracking model on all puzzles of train.csv (CPU, about 25 minutes).
+	$(DC) python -m bdh_sudoku.backtracking.evaluate
+
+backtracking-notebook: ## Run the backtracking notebook and save its outputs.
+	$(DC) jupyter nbconvert --to notebook --execute --inplace \
+	  --ExecutePreprocessor.record_timing=False notebooks/backtracking.ipynb
 
 startup-tests: ## Do the startup tests.
 	$(DC) python -m bdh_sudoku.startup_tests

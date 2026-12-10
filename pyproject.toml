@@ -13,7 +13,7 @@ dependencies = ["matplotlib", "numpy", "packaging", "safetensors", "torch"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-bdh_sudoku = ["minlex.c"]
+bdh_sudoku = ["minlex.c", "backtracking/kernel.c"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
