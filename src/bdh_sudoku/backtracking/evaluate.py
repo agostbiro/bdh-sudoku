@@ -131,10 +131,10 @@ def _after_reading(model, arrays, rounds_limit):
     minus `cells` for x, and the sum of all rounds for y.
     """
     rounds = np.where(arrays["rounds"] < 0, rounds_limit, arrays["rounds"])
-    later = rounds - model.cells
+    later = rounds - model.places
     chosen = later > 0
     rounds, later = rounds[chosen], later[chosen]
-    x_sum = arrays["x_active"][chosen] * rounds * model.count - model.cells
+    x_sum = arrays["x_active"][chosen] * rounds * model.count - model.places
     return x_sum / later / model.count, arrays["y_active"][chosen] * rounds / later
 
 
@@ -152,7 +152,7 @@ def summarize(model, arrays, sources, source_names, rounds_limit):
     edges = 10.0 ** np.arange(0, top + 0.01, 0.25)
     return {
         "rounds_limit": int(rounds_limit),
-        "reading_rounds": int(model.cells),
+        "reading_rounds": int(model.places),
         "model": {
             "neurons": int(model.count),
             "gx_edges": len(model.gx_weight),
@@ -206,7 +206,7 @@ def main():
         except (OSError, ValueError) as error:
             parser.error(str(error))
         count = len(arrays["rounds"])
-        if facts["reading_rounds"] != model.cells:
+        if facts["reading_rounds"] != model.places:
             parser.error(f"The run file is of a model that reads {facts['reading_rounds']} tokens.")
         if count > len(puzzles.clues) or arguments.puzzles not in (None, count):
             parser.error(f"The run file has {count} puzzles.")
@@ -219,7 +219,7 @@ def main():
         start_time = time.monotonic()
         arrays = evaluate(fast, puzzles.clues[:count], puzzles.solutions[:count], rounds)
         seconds = round(time.monotonic() - start_time)
-        facts = {"rounds_limit": rounds, "seconds": seconds, "reading_rounds": model.cells}
+        facts = {"rounds_limit": rounds, "seconds": seconds, "reading_rounds": model.places}
         save_run(run_file, arrays, facts)
     sources, limit = puzzles.sources[:count], facts["rounds_limit"]
     summary = summarize(model, arrays, sources, puzzles.source_names, limit)

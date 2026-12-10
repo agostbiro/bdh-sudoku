@@ -69,8 +69,8 @@ def size_text(model):
         f"All weights are whole numbers from {int(model.gx_weight.min())} to "
         f"{int(model.gx_weight.max())}.\n\n"
         f"The weights that read the puzzle are apart from these graphs. The vector of a token "
-        f"has {model.encoder.shape[0]} numbers. The table `digit_emb` has {len(model.digit_emb)} "
-        f"lines and the table `cell_emb` has {len(model.cell_emb)} lines. The encoder has "
+        f"has {model.encoder.shape[0]} numbers. The table `token_emb` has {len(model.token_emb)} "
+        f"lines and the table `place_emb` has {len(model.place_emb)} lines. The encoder has "
         f"{int((model.encoder != 0).sum()):,} weights that are not 0, from "
         f"{int(model.encoder.min())} to {int(model.encoder.max())}."
     )
@@ -85,18 +85,19 @@ def reading_table(model, clues, first=14, last=4):
     The table has the first rounds, and the last rounds of the reading with the rounds after it.
     """
     names = model.names()
+    side = model.vocab - 1
     bias, start, clue = (model.groups[name] for name in ("bias", "start", "clue"))
     place = {(value, key): i for i, (value, key) in enumerate(zip(model.gs_value, model.gs_key))}
     clue_synapses = [place[(neuron, int(bias))] for neuron in clue.ravel()]
     state = kernel.sparse_start(model, clues)
-    shown = [*range(1, first + 1), None, *range(model.cells - last + 1, model.cells + 4)]
+    shown = [*range(1, first + 1), None, *range(model.places - last + 1, model.places + 4)]
     rows = []
-    for number in range(1, model.cells + 4):
+    for number in range(1, model.places + 4):
         cell = number - 1
-        if cell < model.cells:
+        if cell < model.places:
             digit = int(state.tokens[cell])
             active = np.flatnonzero(kernel.encode(model, digit, cell))
-            token = [f"{cell // model.side + 1}, {cell % model.side + 1}", digit]
+            token = [f"{cell // side + 1}, {cell % side + 1}", digit]
             token.append(" ".join(f"`{names[neuron]}`" for neuron in active) or "-")
         else:
             token = ["-", "-", "-"]
@@ -129,7 +130,7 @@ def memory_demo():
     """
     import torch
 
-    g = Builder(1)
+    g = Builder(2, 1)
     bias, start = g.neurons("bias"), g.neurons("start")
     names = ("running", "write", "cancel", "read")
     running, write, cancel, read = (g.neurons(name) for name in names)
@@ -323,7 +324,7 @@ def stop_text(fast, run, clues):
     else:
         lines.append("- The answer neurons are silent in each round.")
     lines.append(
-        f"- The model reads the last token in the round {fast.model.cells}. The round "
+        f"- The model reads the last token in the round {fast.model.places}. The round "
         f"{rounds:,} is the first round after it that does not change the state."
     )
     lines.append(
@@ -388,7 +389,7 @@ def checks_text(small, normal, puzzles, rounds=1500):
     puzzles = kernel.checked_clues(normal.model, puzzles)
     model = small.model
     matrices = kernel.dense_matrices(model)
-    state = kernel.sparse_start(model, np.zeros(model.cells, dtype=np.uint8))
+    state = kernel.sparse_start(model, np.zeros(model.places, dtype=np.uint8))
     y = torch.as_tensor(state.y)
     sigma = torch.zeros(model.count, model.count, dtype=torch.float64)
     equal = True
@@ -396,7 +397,7 @@ def checks_text(small, normal, puzzles, rounds=1500):
     for count in range(1, 10_001):
         new = kernel.sparse_step(model, state)
         # Each token of the empty grid is the digit 0.
-        token = (0, count - 1) if count <= model.cells else None
+        token = (0, count - 1) if count <= model.places else None
         x, y, sigma = kernel.dense_step(matrices, y, sigma, token)
         equal &= np.array_equal(x.numpy(), new.x) and np.array_equal(y.numpy(), new.y)
         equal &= np.array_equal(sigma[model.gs_value, model.gs_key].numpy(), new.sigma)

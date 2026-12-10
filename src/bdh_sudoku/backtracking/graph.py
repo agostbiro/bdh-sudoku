@@ -10,11 +10,20 @@ A `Builder` makes the three graphs of the model from names. `Builder.model` give
 
 A weight can be positive (excitatory) or negative (inhibitory). All weights are whole numbers.
 
-A model also has the weights that read the puzzle. The puzzle is a sequence of tokens: the digit
-of each cell, 0 for an empty cell. The vector of a token is the sum of two lines: the line of its
-digit in `digit_emb` and the line of its cell in `cell_emb`. The matrix `encoder` and a ReLU make
-neuron activity from the vector. `Builder.embed` sets the two tables and `Builder.encode` adds
-weights to the encoder.
+A model also has the weights that read the input. The input is a sequence of tokens. A token is
+a number below the size of the vocabulary. For a Sudoku, it is the digit of a cell, 0 for an empty
+cell. The vector of a token is the sum of two lines: the line of the token in `token_emb` and the
+line of its place in `place_emb`. The matrix `encoder` and a ReLU make neuron activity from the
+vector. `Builder.embed` sets the two tables and `Builder.encode` adds weights to the encoder. The
+trained model of this project has the same two tables for a Sudoku, with the names `digit_emb`
+and `cell_emb`.
+
+`place_emb` decides the length of a sequence:
+
+- With more than one line, a sequence has one token for each line. The Sudoku model is of this
+  kind: one line for each cell.
+- With one line, each token gets the same line and a sequence can have any length. No token then
+  knows its place.
 """
 
 import dataclasses
@@ -37,18 +46,23 @@ class Model:
     gy_weight: np.ndarray
     gs_value: np.ndarray
     gs_key: np.ndarray
-    order: int  # The side of a box. A normal Sudoku has the order 3.
-    digit_emb: np.ndarray  # The vector of each digit (side + 1, D). The digit 0 is an empty cell.
-    cell_emb: np.ndarray  # The vector of each cell (cells, D).
+    token_emb: np.ndarray  # The vector of each token of the vocabulary (vocab, D).
+    place_emb: np.ndarray  # The vector of each place of a sequence (places, D).
     encoder: np.ndarray  # The weights from the vector of a token to the neurons (D, n).
 
     @property
-    def side(self):
-        return self.order * self.order
+    def vocab(self):
+        """The number of different tokens."""
+        return len(self.token_emb)
 
     @property
-    def cells(self):
-        return self.side * self.side
+    def places(self):
+        """The number of lines of `place_emb`. See the text of the module for its meaning."""
+        return len(self.place_emb)
+
+    def place(self, number):
+        """Return the line of `place_emb` for the token with this number in the sequence."""
+        return min(int(number), self.places - 1)
 
     def names(self):
         """Return the name of each neuron, for example `cand[3,4]`."""
@@ -103,8 +117,13 @@ def _coalesce(first, second, weight, rows, columns, error):
 class Builder:
     """Collects the neurons and the edges of a model."""
 
-    def __init__(self, order):
-        self.order = order
+    def __init__(self, vocab, places):
+        """`vocab` is the number of different tokens. `places` is the length of a sequence, or 1
+        for a model that reads a sequence of any length."""
+        if vocab < 1 or places < 1:
+            raise ValueError("A model needs 1 or more tokens and 1 or more places.")
+        self.vocab = vocab
+        self.places = places
         self.count = 0
         self.groups = {}
         self._gx = ([], [], [])
@@ -113,9 +132,8 @@ class Builder:
         self._encoder = ([], [], [])
         # Without `embed`, each token has the vector 0: the model reads its tokens and nothing
         # becomes active.
-        side = order * order
-        self._digit_emb = np.zeros((side + 1, 1), dtype=np.int64)
-        self._cell_emb = np.zeros((side * side, 1), dtype=np.int64)
+        self._token_emb = np.zeros((vocab, 1), dtype=np.int64)
+        self._place_emb = np.zeros((places, 1), dtype=np.int64)
 
     def neurons(self, name, *shape):
         """Make a group of new neurons with the shape and return their numbers."""
@@ -155,23 +173,22 @@ class Builder:
         """Put the synapses (value, key) into gs. The two arguments broadcast together."""
         self._add(self._gs, values, keys, 1)
 
-    def embed(self, digit_emb, cell_emb):
+    def embed(self, token_emb, place_emb):
         """Set the two tables that give the vector of a token.
 
-        `digit_emb` has one line for each digit from 0 to the side of the grid. `cell_emb` has
-        one line for each cell. The lines of the two tables have the same size.
+        `token_emb` has one line for each token of the vocabulary. `place_emb` has one line for
+        each place. The lines of the two tables have the same size.
         """
-        digit_emb, cell_emb = np.asarray(digit_emb), np.asarray(cell_emb)
-        side = self.order * self.order
-        for table in (digit_emb, cell_emb):
+        token_emb, place_emb = np.asarray(token_emb), np.asarray(place_emb)
+        for table in (token_emb, place_emb):
             if table.ndim != 2 or not np.issubdtype(table.dtype, np.integer):
                 raise ValueError("An embedding is a table of whole numbers.")
-        if len(digit_emb) != side + 1 or len(cell_emb) != side * side:
-            raise ValueError("The tables need one line for each digit and one for each cell.")
-        if digit_emb.shape[1] != cell_emb.shape[1] or not digit_emb.shape[1]:
+        if len(token_emb) != self.vocab or len(place_emb) != self.places:
+            raise ValueError("The tables need one line for each token and one for each place.")
+        if token_emb.shape[1] != place_emb.shape[1] or not token_emb.shape[1]:
             raise ValueError("The lines of the two tables must have the same size.")
-        self._digit_emb = _whole(digit_emb, "A number of an embedding")
-        self._cell_emb = _whole(cell_emb, "A number of an embedding")
+        self._token_emb = _whole(token_emb, "A number of an embedding")
+        self._place_emb = _whole(place_emb, "A number of an embedding")
 
     def encode(self, targets, positions, weight=1):
         """Add `weight` to encoder[position, target]. The three arguments broadcast together.
@@ -189,11 +206,11 @@ class Builder:
         gx = _coalesce(*self._gx, count, count, error)
         gy = _coalesce(*self._gy, count, count, error)
         gs_value, gs_key, _ = _coalesce(*self._gs, count, count, error)
-        size = self._digit_emb.shape[1]
+        size = self._token_emb.shape[1]
         error = "The encoder names a position or a neuron that the model has not."
         positions, targets, weights = _coalesce(*self._encoder, size, count, error)
         encoder = np.zeros((size, self.count), dtype=np.int64)
         encoder[positions, targets] = weights
-        tables = (self._digit_emb, self._cell_emb, encoder)
+        tables = (self._token_emb, self._place_emb, encoder)
         graphs = (*gx, *gy, gs_value, gs_key)
-        return Model(self.count, dict(self.groups), drive, *graphs, self.order, *tables)
+        return Model(self.count, dict(self.groups), drive, *graphs, *tables)

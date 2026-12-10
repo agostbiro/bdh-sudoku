@@ -18,7 +18,8 @@ background = $(DC) bash -c \
 	monitor gpu-limit score freeze freeze-analysis results results-notebook results-html \
 	startup-tests tests gpu-tests interpretability-jobs interpretability-analysis \
 	interpretability-notebook interpretability-y-off interpretability-y-off-summary \
-	rule-copy-jobs rule-copy-analysis rule-copy-notebook backtracking backtracking-notebook
+	rule-copy-jobs rule-copy-analysis rule-copy-notebook backtracking backtracking-notebook \
+	maze maze-notebook sat sat-notebook
 
 help: ## Show the list of the targets.
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-26s %s\n", $$1, $$2}'
@@ -120,6 +121,20 @@ backtracking: ## Run the backtracking model on all puzzles of train.csv (CPU, ab
 backtracking-notebook: ## Run the backtracking notebook and save its outputs.
 	$(DC) jupyter nbconvert --to notebook --execute --inplace \
 	  --ExecutePreprocessor.record_timing=False notebooks/backtracking.ipynb
+
+maze: ## Compare the maze model with a normal program on 222,000 mazes (CPU, about 7 minutes).
+	$(DC) python -m bdh_sudoku.backtracking.maze
+
+maze-notebook: ## Run the maze notebook and save its outputs.
+	$(DC) jupyter nbconvert --to notebook --execute --inplace \
+	  --ExecutePreprocessor.record_timing=False notebooks/maze.ipynb
+
+sat: ## Compare the SAT model with a normal program on 262,000 formulas (CPU, about 8 minutes).
+	$(DC) python -m bdh_sudoku.backtracking.sat
+
+sat-notebook: ## Run the SAT notebook and save its outputs.
+	$(DC) jupyter nbconvert --to notebook --execute --inplace \
+	  --ExecutePreprocessor.record_timing=False notebooks/sat.ipynb
 
 startup-tests: ## Do the startup tests.
 	$(DC) python -m bdh_sudoku.startup_tests

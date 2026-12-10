@@ -2,7 +2,7 @@
 //
 // The round of the model is:
 //
-//     y_in  = y + relu((digit_emb[digit] + cell_emb[cell]) @ encoder)    in a round with a token
+//     y_in  = y + relu((token_emb[digit] + place_emb[cell]) @ encoder)    in a round with a token
 //     x     = drive + relu(gx @ y_in)
 //     a     = sigma @ x
 //     y     = relu(gy @ a) * x
@@ -50,10 +50,12 @@ typedef struct {
     const int32_t *sk_ptr, *sk_value;
     // The synapses grouped by their value neuron: the key and the position in sigma.
     const int32_t *sv_ptr, *sv_key, *sv_pos;
-    // The reading of the tokens. A run has `length` tokens, and a token is a number below
-    // `vocab`. The token t of the place k gives an activity to the neurons of the entries
-    // `in_ptr[k * vocab + t]` to `in_ptr[k * vocab + t + 1] - 1`. No neuron is there two times.
-    int32_t length, vocab;
+    // The reading of the tokens. A token is a number below `vocab`. The token t of the place k
+    // gives an activity to the neurons of the entries `in_ptr[k * vocab + t]` to
+    // `in_ptr[k * vocab + t + 1] - 1`. No neuron is there two times. The table has `places`
+    // places. A token after the last place of the table gets the last place. Thus a model with
+    // one place reads a sequence of any length.
+    int32_t places, vocab;
     const int32_t *in_ptr, *in_neuron, *in_value;
 } graph_t;
 
@@ -164,11 +166,12 @@ static void state_start(const graph_t *g, state_t *s) {
     s->n_xdirty = 1;
 }
 
-// Read the token of one place before a round: add its activity to y. This is y_in. The round
-// then calculates the y of these neurons again, thus the activity of a token counts for one
-// round only.
-static void state_read(const graph_t *g, state_t *s, int32_t place, int32_t token) {
-    int64_t entry = (int64_t)place * g->vocab + token;
+// Read one token before a round: add its activity to y. This is y_in. `number` is the number of
+// the token in its sequence. The round then calculates the y of these neurons again, thus the
+// activity of a token counts for one round only.
+static void state_read(const graph_t *g, state_t *s, int64_t number, int32_t token) {
+    int64_t place = number < g->places ? number : g->places - 1;
+    int64_t entry = place * g->vocab + token;
     for (int32_t e = g->in_ptr[entry]; e < g->in_ptr[entry + 1]; e++) {
         int32_t i = g->in_neuron[e];
         int64_t value = g->in_value[e];
@@ -336,8 +339,9 @@ static void state_wipe(const graph_t *g, state_t *s) {
     s->n_values = 0;
 }
 
-// Run `count` puzzles. `tokens` has the `length` tokens of each puzzle, one puzzle after the
-// other. `max_rounds` is a limit of rounds for each puzzle, or 0 for no limit. For each puzzle:
+// Run `count` puzzles. `tokens` is a table with one line of `width` tokens for each puzzle. The
+// puzzle k reads the first `lengths[k]` tokens of its line. `max_rounds` is a limit of rounds
+// for each puzzle, or 0 for no limit. For each puzzle:
 // - `rounds` gets the number of the first round with no token that did not change the state, or
 //   -1 if the limit came first.
 // - `watched` gets, for each neuron of `watch`, the number of rounds in which it had an output.
@@ -349,14 +353,16 @@ static void state_wipe(const graph_t *g, state_t *s) {
 // `wipe` is a neuron, or -1. It is for a test of the memory: each time this neuron starts to
 // have an output, the run sets each y to 0 after the round. It does not do this two times in a
 // row: the next time, it lets the model go on.
-int bdh_run(const graph_t *g, int64_t count, const uint8_t *tokens, int64_t max_rounds,
-            int32_t n_watch, const int32_t *watch, int32_t n_read, const int32_t *read,
-            int32_t wipe, int64_t *rounds, int64_t *watched, uint8_t *active, int64_t *totals) {
+int bdh_run(const graph_t *g, int64_t count, const uint8_t *tokens, int64_t width,
+            const int64_t *lengths, int64_t max_rounds, int32_t n_watch, const int32_t *watch,
+            int32_t n_read, const int32_t *read, int32_t wipe, int64_t *rounds, int64_t *watched,
+            uint8_t *active, int64_t *totals) {
     state_t *s = state_new(g);
     if (!s) return NO_MEMORY;
     int status = 0;
     for (int64_t puzzle = 0; puzzle < count && !status; puzzle++) {
-        const uint8_t *sequence = tokens + puzzle * g->length;
+        const uint8_t *sequence = tokens + puzzle * width;
+        int64_t length = lengths[puzzle];
         state_start(g, s);
         int64_t *seen = watched + puzzle * n_watch;
         int64_t *total = totals + puzzle * 6;
@@ -367,8 +373,8 @@ int bdh_run(const graph_t *g, int64_t count, const uint8_t *tokens, int64_t max_
         rounds[puzzle] = -1;
         while (max_rounds <= 0 || round < max_rounds) {
             // A round with a token does not end the run, also if it changes nothing.
-            int reads = round < g->length;
-            if (reads) state_read(g, s, (int32_t)round, sequence[round]);
+            int reads = round < length;
+            if (reads) state_read(g, s, round, sequence[round]);
             round++;
             int changed = state_round(g, s) || reads;
             if (s->overflow) {
@@ -402,14 +408,15 @@ int bdh_run(const graph_t *g, int64_t count, const uint8_t *tokens, int64_t max_
     return status;
 }
 
-// Run one puzzle for `n_rounds` rounds. After each round, write 3 checksums: of x, of y and of
-// sigma. The test compares them with the checksums of the reference kernel.
-int bdh_trace(const graph_t *g, const uint8_t *tokens, int64_t n_rounds, uint64_t *sums) {
+// Run one puzzle of `length` tokens for `n_rounds` rounds. After each round, write 3 checksums:
+// of x, of y and of sigma. The test compares them with the checksums of the reference kernel.
+int bdh_trace(const graph_t *g, const uint8_t *tokens, int64_t length, int64_t n_rounds,
+              uint64_t *sums) {
     state_t *s = state_new(g);
     if (!s) return NO_MEMORY;
     state_start(g, s);
     for (int64_t round = 0; round < n_rounds && !s->overflow; round++) {
-        if (round < g->length) state_read(g, s, (int32_t)round, tokens[round]);
+        if (round < length) state_read(g, s, round, tokens[round]);
         state_round(g, s);
         sums[round * 3] = s->hash_x;
         sums[round * 3 + 1] = s->hash_y;
@@ -420,17 +427,20 @@ int bdh_trace(const graph_t *g, const uint8_t *tokens, int64_t n_rounds, uint64_
     return status;
 }
 
-// Run one puzzle for `n_rounds` rounds. After each round, write the y of each neuron of `read`
-// and, for each set of neurons, the number of its neurons with y > 0. The set k has the neurons
-// `members[set_ptr[k]]` to `members[set_ptr[k + 1] - 1]`.
-int bdh_record(const graph_t *g, const uint8_t *tokens, int64_t n_rounds, int32_t n_read,
-               const int32_t *read, int32_t n_sets, const int64_t *set_ptr,
-               const int32_t *members, int64_t *y, int64_t *counts) {
+// Run one puzzle of `length` tokens for `n_rounds` rounds. After each round, write the y of
+// each neuron of `read` and, for each set of neurons, the number of its neurons with y > 0. The
+// set k has the neurons `members[set_ptr[k]]` to `members[set_ptr[k + 1] - 1]`. `wipe` is a
+// neuron, or -1, with the rule of `bdh_run`. The numbers of a round are from before its wipe.
+int bdh_record(const graph_t *g, const uint8_t *tokens, int64_t length, int64_t n_rounds,
+               int32_t n_read, const int32_t *read, int32_t n_sets, const int64_t *set_ptr,
+               const int32_t *members, int32_t wipe, int64_t *y, int64_t *counts) {
     state_t *s = state_new(g);
     if (!s) return NO_MEMORY;
     state_start(g, s);
+    int64_t starts = 0;
+    int was_active = 0;
     for (int64_t round = 0; round < n_rounds && !s->overflow; round++) {
-        if (round < g->length) state_read(g, s, (int32_t)round, tokens[round]);
+        if (round < length) state_read(g, s, round, tokens[round]);
         state_round(g, s);
         for (int32_t r = 0; r < n_read; r++) y[round * n_read + r] = s->y[read[r]];
         for (int32_t k = 0; k < n_sets; k++) {
@@ -438,7 +448,57 @@ int bdh_record(const graph_t *g, const uint8_t *tokens, int64_t n_rounds, int32_
             for (int64_t m = set_ptr[k]; m < set_ptr[k + 1]; m++) active += s->y[members[m]] > 0;
             counts[round * n_sets + k] = active;
         }
+        if (wipe >= 0) {
+            int is_active = s->y[wipe] > 0;
+            if (is_active && !was_active && (++starts & 1)) {
+                state_wipe(g, s);
+                is_active = 0;
+            }
+            was_active = is_active;
+        }
     }
+    int status = s->overflow ? OVERFLOW : 0;
+    state_free(s);
+    return status;
+}
+
+// Run one puzzle of `length` tokens for `n_rounds` rounds, as `bdh_record` does. The result is
+// a list of the outputs of the neurons of `read` that are not 0, in the order of the rounds.
+// An entry of `lines` has three numbers: the round (from 0), the place of the neuron in `read`
+// and its y. `found` gets the number of these outputs. The function writes the first `capacity`
+// of them. `wipe` is a neuron, or -1, with the rule of `bdh_run`. The y of a round is from
+// before its wipe.
+int bdh_firings(const graph_t *g, const uint8_t *tokens, int64_t length, int64_t n_rounds,
+                int32_t n_read, const int32_t *read, int32_t wipe, int64_t capacity,
+                int64_t *lines, int64_t *found) {
+    state_t *s = state_new(g);
+    if (!s) return NO_MEMORY;
+    state_start(g, s);
+    int64_t starts = 0, count = 0;
+    int was_active = 0;
+    for (int64_t round = 0; round < n_rounds && !s->overflow; round++) {
+        if (round < length) state_read(g, s, round, tokens[round]);
+        state_round(g, s);
+        for (int32_t r = 0; r < n_read; r++) {
+            int64_t value = s->y[read[r]];
+            if (!value) continue;
+            if (count < capacity) {
+                lines[3 * count] = round;
+                lines[3 * count + 1] = r;
+                lines[3 * count + 2] = value;
+            }
+            count++;
+        }
+        if (wipe >= 0) {
+            int is_active = s->y[wipe] > 0;
+            if (is_active && !was_active && (++starts & 1)) {
+                state_wipe(g, s);
+                is_active = 0;
+            }
+            was_active = is_active;
+        }
+    }
+    *found = count;
     int status = s->overflow ? OVERFLOW : 0;
     state_free(s);
     return status;

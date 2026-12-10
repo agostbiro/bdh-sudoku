@@ -379,7 +379,8 @@ The [backtracking notebook](notebooks/backtracking.ipynb) shows a second model. 
 the BDH family that solves a Sudoku with a backtracking search inside the model. Nobody trained
 it: the module `bdh_sudoku.backtracking.circuit` writes each weight. This part of the project does
 not use the split, the trained models or the rules of the official test. It never reads
-`test.csv`.
+`test.csv`. The parts of the search that know nothing about Sudoku are in
+`bdh_sudoku.backtracking.parts` (see "Maze model" below).
 
 - The state is the output of each neuron and one matrix of synapses. One round has four lines:
   the input over a graph of neurons, linear attention on the synapses, the gated output and the
@@ -429,6 +430,91 @@ make backtracking-notebook
 
 The module `bdh_sudoku.backtracking.search` has the same search as a normal program. The tests
 use it to check each guess of the model.
+
+## Maze model
+
+The [maze notebook](notebooks/maze.ipynb) shows a third model. It is a model of the BDH family
+that finds the way out of a maze with a depth-first search inside the model. Nobody trained it.
+It answers one question: do the parts of the search of the backtracking model work on a second
+task?
+
+- The module `bdh_sudoku.backtracking.parts` has the parts that know nothing about a task: the
+  start of a run, the facts in the synapses, the stack of levels, the detector of a rest and the
+  stop. The backtracking model and the maze model call the same code.
+- The module `bdh_sudoku.backtracking.maze` adds the maze. The four neighbor relations of the
+  grid are edges of the graph, and the walls close them. A move is a guess that opens a level,
+  and a dead end takes the move back.
+- The model reads the maze as a sequence of tokens, one token in each round: free, wall, start
+  or goal for each cell. The same code runs the rounds of the two models (`kernel.py` and
+  `kernel.c`).
+- The function `maze.escape` is the same search as a normal program. The model makes the same
+  moves in the same order on all 222,000 random mazes of the comparison. 40,421 of these mazes
+  have no way out. The grids have from 8 by 8 to 31 by 31 cells, and the models have from 1,621
+  to 24,046 neurons.
+- A model for a large grid also walks each smaller maze: the smaller maze goes into a corner of
+  the grid, with walls around it.
+- The way of the model is not always the shortest way. It is the way of a depth-first search
+  that tries the directions in the order up, right, down, left.
+
+This command compares the model with the program on the 222,000 mazes. It uses only the CPU and
+writes the counts to `results/maze/summary.json`:
+
+```bash
+make maze
+```
+
+This command runs the notebook. The notebook reads the counts. It also runs the model on some
+mazes and compares the forms of the round:
+
+```bash
+make maze-notebook
+```
+
+## SAT model
+
+The [SAT notebook](notebooks/sat.ipynb) shows a fourth model. It is a model of the BDH family
+that solves a SAT problem with a backtracking search inside the model. Nobody trained it. The
+models for Sudoku and for the maze read a grid: each token has a fixed place, and the relations
+between the cells are weights of the graph. The SAT model answers one question: does the same
+search work with none of the two?
+
+- The model reads a formula as a stream of tokens, one token in each round: the literals of
+  each clause, a token that closes the clause, and a token for the end. A token has no place.
+  The model counts the clauses by itself, and a stream can have any length.
+- The weights are the same for each formula. No weight says which literal is in which clause.
+  While the model reads, the Hebbian rule writes the formula to the synapses: a synapse for each
+  pair of a clause and a literal, in two directions.
+- The rule of the search is "a clause with one literal that is not false makes this literal
+  true". The model reads it from the synapses by attention. One direction gives each clause the
+  number of its literals that are not false. The other direction gives each literal the clauses
+  in which it is the last one.
+- The search is made of the parts of `bdh_sudoku.backtracking.parts`, with no change to them:
+  the stack of levels, the entries of a level, the detector of a rest and the stop.
+- The function `sat.dpll` is the same search as a normal program. The model makes the same
+  guesses in the same order on all 262,000 random formulas of the comparison. 81,078 of these
+  formulas have no solution. The formulas have from 10 to 50 variables and up to 240 clauses,
+  and the models have from 577 to 2,679 neurons.
+- One model takes each formula up to its numbers of variables and clauses.
+- The search is the simplest backtracking search, with a fixed order of the guesses. It is slow
+  on hard formulas, and a search can be too long for a computer: with n variables it can need
+  about 2^n guesses. The programs that run the model hold each number in 64 bits.
+- As means of the runs, about 4% of the neurons have an output and from 12% to 18% have an
+  input. The BDH paper measures about 5% on a language model. This number is a measurement, not
+  a part of the definition of the family.
+
+This command compares the model with the program on the 262,000 formulas. It uses only the CPU
+and writes the counts to `results/sat/summary.json`:
+
+```bash
+make sat
+```
+
+This command runs the notebook. The notebook reads the counts. It also runs the model on some
+formulas and compares the forms of the round:
+
+```bash
+make sat-notebook
+```
 
 ## Tests
 

@@ -70,7 +70,7 @@ def model_events(fast, clues, rounds):
     events = []
     for _, neuron in zip(*np.nonzero(y), strict=True):
         kind = "guess" if neuron < len(numbers[0]) else "back"
-        events.append((kind, *divmod(int(neuron) % len(numbers[0]), model.side)))
+        events.append((kind, *divmod(int(neuron) % len(numbers[0]), (model.vocab - 1))))
     return events
 
 
@@ -101,14 +101,14 @@ def test_the_encoder_gives_the_clue_neuron_of_a_token(small, normal):
     for fast in (small, normal):
         model = fast.model
         start, clue = model.groups["start"], model.groups["clue"]
-        for cell in range(model.cells):
-            for digit in range(model.side + 1):
+        for cell in range(model.places):
+            for digit in range(model.vocab):
                 # A token with a digit gives the clue neuron of its cell and its digit. The
                 # token of the last cell also gives the start neuron. Nothing else is active.
                 expected = np.zeros(model.count)
                 if digit:
                     expected[clue[cell, digit - 1]] = 1
-                if cell == model.cells - 1:
+                if cell == model.places - 1:
                     expected[start] = 1
                 assert np.array_equal(kernel.encode(model, digit, cell), expected)
 
@@ -127,25 +127,25 @@ def test_the_model_reads_one_token_in_each_round(small, normal):
         clue_synapses = [place[(neuron, bias)] for neuron in model.groups["clue"].ravel().tolist()]
         state = kernel.sparse_start(model, puzzle)
         assert not state.y.any() and not state.sigma.any()
-        for cell in range(model.cells):
+        for cell in range(model.places):
             state = kernel.sparse_step(model, state)
             # The gates are closed: no neuron has an output, and only the bias has an input.
             assert not state.y.any()
             assert np.flatnonzero(state.x).tolist() == [bias]
             # The synapses hold the clues of the cells so far, and nothing more. The token of
             # the last cell also writes the synapse of the start neuron.
-            expected = np.zeros((model.cells, model.side))
+            expected = np.zeros((model.places, (model.vocab - 1)))
             given = np.flatnonzero(puzzle[: cell + 1])
             expected[given, puzzle[given] - 1] = 1
             assert np.array_equal(state.sigma[clue_synapses], expected.ravel())
-            assert state.sigma.sum() == len(given) + (cell == model.cells - 1)
+            assert state.sigma.sum() == len(given) + (cell == model.places - 1)
         assert state.sigma[place[(start, bias)]] == 1
         # The search starts by itself: the bias has an output in the next round.
         state = kernel.sparse_step(model, state)
         assert np.flatnonzero(state.y).tolist() == [bias]
         # The C kernel: no output during the reading, then the bias.
-        y, _ = fast.record(puzzle, model.cells + 1, np.arange(model.count))
-        assert not y[: model.cells].any() and np.flatnonzero(y[-1]).tolist() == [bias]
+        y, _ = fast.record(puzzle, model.places + 1, np.arange(model.count))
+        assert not y[: model.places].any() and np.flatnonzero(y[-1]).tolist() == [bias]
     # The tokens of the empty grid change nothing before the last one. The run does not end
     # there: a round with a token never ends a run.
     empty = np.zeros((1, 16), dtype=np.uint8)
@@ -166,15 +166,18 @@ def test_the_reading_gives_the_state_of_all_clues_at_once(small):
         old = kernel.SparseState(first, np.zeros(len(model.gs_value)))
         old = kernel.sparse_step(model, old)
         new = kernel.sparse_start(model, puzzle)
-        for _ in range(model.cells):
+        for _ in range(model.places):
             new = kernel.sparse_step(model, new)
         assert np.array_equal(old.y, new.y) and np.array_equal(old.sigma, new.sigma)
         assert np.array_equal(old.x, new.x)
 
 
-def random_model(rng):
-    """Return a small random model that reads 16 tokens. It is not a model for Sudoku."""
-    builder = Builder(2)
+def random_model(rng, places=16):
+    """Return a small random model that reads `places` tokens. It is not a model for Sudoku.
+
+    With 1 place, the model reads a sequence of any length.
+    """
+    builder = Builder(5, places)
     count = int(rng.integers(4, 12))
     neurons = builder.neurons("all", count)
 
@@ -187,7 +190,7 @@ def random_model(rng):
     builder.gate(neurons[targets], neurons[values], rng.integers(-1, 3, len(targets)))
     values, keys = pairs(0.4)
     builder.synapses(neurons[values], neurons[keys])
-    builder.embed(rng.integers(0, 3, (5, 3)), rng.integers(-1, 2, (16, 3)))
+    builder.embed(rng.integers(0, 3, (5, 3)), rng.integers(-1, 2, (places, 3)))
     positions, targets = np.nonzero(rng.random((3, count)) < 0.3)
     builder.encode(neurons[targets], positions, rng.integers(-1, 3, len(targets)))
     return builder.model(neurons[0])
@@ -237,6 +240,94 @@ def test_the_c_kernel_gives_the_numbers_of_the_reference_on_random_graphs():
     # The test is not empty: many models have outputs, many runs stop by themselves, and some
     # tokens go to a neuron that has an output.
     assert with_output > 200 and stops > 150 and added_to_output > 200
+
+
+def test_a_model_with_one_place_reads_sequences_of_any_length():
+    # The table `place_emb` of such a model has one line. Each token gets this line, and the
+    # runs of one call can have different numbers of tokens.
+    rng = np.random.default_rng(18)
+    with_output = stops = batches = mixed = 0
+    seen = set()
+    for number in range(300):
+        model = random_model(rng, places=1)
+        assert model.places == 1 and model.place(0) == 0 and model.place(7) == 0
+        fast = FastKernel(model)
+        table = rng.integers(0, 5, (4, 24)).astype(np.uint8)
+        lengths = rng.integers(0, 25, 4)
+        ends = []
+        for line, length in zip(table, lengths, strict=True):
+            tokens = line[:length]
+            state = kernel.sparse_start(model, tokens)
+            outputs, stop = [], -1
+            for count in range(1, 41):
+                new = kernel.sparse_step(model, state)
+                if max(np.abs(part).max(initial=0) for part in (new.x, new.y, new.sigma)) > 2**20:
+                    break
+                stop = count if kernel.stopped(state, new) else -1
+                outputs.append(new.y)
+                state = new
+                if stop > 0:
+                    break
+            ends.append(stop)
+            rounds = len(outputs)
+            if not rounds:
+                continue
+            outputs = np.array(outputs)
+            assert np.array_equal(
+                fast.checksums(tokens, rounds), reference_checksums(fast, tokens, rounds)
+            )
+            y, _ = fast.record(tokens, rounds, np.arange(model.count))
+            assert np.array_equal(y, outputs)
+            # The line has more tokens than the run reads. The run must not read them.
+            runs = fast.run(line[None], rounds, watch=np.arange(model.count), lengths=[length])
+            assert runs.rounds[0] == stop
+            assert np.array_equal(runs.watched[0], (outputs > 0).sum(axis=0))
+            # A run with tokens does not stop before the round after its last token.
+            assert stop < 0 or stop > length
+            with_output += bool(outputs.any())
+            stops += stop > 0
+            seen.add(int(length))
+            if number < 20:
+                matrices = kernel.dense_matrices(model)
+                dense_y = torch.zeros(model.count, dtype=torch.float64)
+                sigma = torch.zeros(model.count, model.count, dtype=torch.float64)
+                for count in range(rounds):
+                    token = (tokens[count], 0) if count < length else None
+                    _, dense_y, sigma = kernel.dense_step(matrices, dense_y, sigma, token)
+                    assert np.array_equal(dense_y.numpy(), outputs[count])
+        if min(ends) > 0:
+            # All four runs stop by themselves: one call runs them with their lengths. The
+            # call gives the runs to its workers in parts of `batch` runs. Each part must get
+            # its own lengths, also a part that is not the first one.
+            for batch in (64, 3, 1):
+                runs = fast.run(table, 100, lengths=lengths, batch=batch)
+                assert runs.rounds.tolist() == ends
+            batches += 1
+            mixed += len(set(ends)) > 1 and len(set(lengths.tolist())) == 4
+    # The test is not empty: it has runs of each length from 0 to 24, with outputs and stops,
+    # and calls whose runs have different lengths and different ends.
+    assert seen == set(range(25)) and with_output > 300 and stops > 300 and batches > 20
+    assert mixed > 10
+
+
+def test_the_lengths_of_the_runs_are_checked():
+    rng = np.random.default_rng(19)
+    stream = FastKernel(random_model(rng, places=1))
+    fixed = FastKernel(random_model(rng))
+    table = np.zeros((2, 16), dtype=np.uint8)
+    for bad in ([16], [16, 17], [16, -1], [16.0, 16.0], [[16, 16]]):
+        with pytest.raises(ValueError, match="length"):
+            stream.run(table, 5, lengths=bad)
+    assert stream.run(table, 5, lengths=[0, 16]).rounds.shape == (2,)
+    # A model with a place for each token needs all tokens.
+    with pytest.raises(ValueError, match="16 tokens"):
+        fixed.run(table, 5, lengths=[16, 15])
+    with pytest.raises(ValueError, match="16 tokens"):
+        kernel.sparse_start(fixed.model, np.zeros(15, dtype=np.uint8))
+    assert fixed.run(table, 5, lengths=[16, 16]).rounds.shape == (2,)
+    # A sequence with no token is a run of a model with one place.
+    assert stream.checksums(np.zeros(0, dtype=np.uint8), 3).shape == (3, 3)
+    assert len(kernel.sparse_start(stream.model, []).tokens) == 0
 
 
 def test_a_wipe_before_a_token_gives_the_numbers_of_the_reference():
@@ -307,8 +398,8 @@ def test_the_three_rounds_agree_on_tables_of_narrow_numbers():
     model = tiny_model()
     narrow = dataclasses.replace(
         model,
-        digit_emb=np.array([[0], [100]], dtype=np.int8),
-        cell_emb=np.array([[100]], dtype=np.int8),
+        token_emb=np.array([[0], [100]], dtype=np.int8),
+        place_emb=np.array([[100]], dtype=np.int8),
         encoder=model.encoder.astype(np.int8),
     )
     start = int(model.groups["start"])
@@ -330,7 +421,7 @@ def test_the_three_rounds_agree_on_tables_of_narrow_numbers():
 
 
 def test_builder_adds_the_weights_of_equal_edges():
-    builder = Builder(2)
+    builder = Builder(5, 16)
     a = builder.neurons("a", 2)
     b = builder.neurons("b")
     builder.excite(a, b, 2)
@@ -349,7 +440,7 @@ def test_builder_adds_the_weights_of_equal_edges():
     with pytest.raises(ValueError, match="already"):
         builder.neurons("a")
     # A matrix gives edges only for its entries that are not 0.
-    builder = Builder(2)
+    builder = Builder(5, 16)
     a, b = builder.neurons("a", 2), builder.neurons("b", 3)
     builder.excite_matrix(a, b, [[0, 2, 0], [-1, 0, 0]])
     assert [len(part) for part in builder._gx[0]] == [2]
@@ -361,14 +452,14 @@ def test_builder_adds_the_weights_of_equal_edges():
     with pytest.raises(ValueError, match="matrix"):
         builder.excite_matrix(a, b, np.ones((3, 2)))
     # Without `embed`, each token has the vector 0 and the encoder has no weight.
-    assert model.digit_emb.shape == (5, 1) and model.cell_emb.shape == (16, 1)
+    assert model.token_emb.shape == (5, 1) and model.place_emb.shape == (16, 1)
     assert model.encoder.shape == (1, 5) and not model.encoder.any()
     # The encoder adds the weights of equal entries too.
     builder.embed(np.eye(5, 2, dtype=int), np.ones((16, 2), dtype=int))
     builder.encode(a, [[0], [1]])
     builder.encode(a[0], 0, 2)
     assert builder.model(a[0]).encoder.tolist() == [[3, 1, 0, 0, 0], [1, 1, 0, 0, 0]]
-    for digit_emb, cell_emb in (
+    for token_emb, place_emb in (
         (np.zeros((4, 2), dtype=int), np.zeros((16, 2), dtype=int)),
         (np.zeros((5, 2), dtype=int), np.zeros((15, 2), dtype=int)),
         (np.zeros((5, 2), dtype=int), np.zeros((16, 3), dtype=int)),
@@ -376,15 +467,15 @@ def test_builder_adds_the_weights_of_equal_edges():
         (np.zeros((5, 0), dtype=int), np.zeros((16, 0), dtype=int)),
     ):
         with pytest.raises(ValueError, match="embedding|tables"):
-            builder.embed(digit_emb, cell_emb)
+            builder.embed(token_emb, place_emb)
     for position in (2, -1):
-        wrong = Builder(2)
+        wrong = Builder(5, 16)
         wrong.encode(wrong.neurons("a"), position)
         with pytest.raises(ValueError, match="position"):
             wrong.model(0)
     # A neuron that the model has not is an error, for the encoder and for the three graphs. It
     # does not become an other entry.
-    wrong = Builder(2)
+    wrong = Builder(5, 16)
     wrong.neurons("a", 2)
     wrong.embed(np.zeros((5, 2), dtype=int), np.zeros((16, 2), dtype=int))
     wrong.encode(2, 0)
@@ -392,14 +483,14 @@ def test_builder_adds_the_weights_of_equal_edges():
         wrong.model(0)
     for add in (Builder.excite, Builder.gate, Builder.synapses):
         for pair in ((2, 0), (0, 2), (-1, 0), (0, -1)):
-            wrong = Builder(2)
+            wrong = Builder(5, 16)
             wrong.neurons("a", 2)
             add(wrong, *pair)
             with pytest.raises(ValueError, match="neuron that the model has not"):
                 wrong.model(0)
     # A weight with a fraction and a number that does not fit into 64 bits are errors. They do
     # not become other numbers.
-    wrong = Builder(2)
+    wrong = Builder(5, 16)
     wrong.neurons("a", 2)
     for add in (wrong.encode, wrong.excite, wrong.gate):
         with pytest.raises(ValueError, match="whole number"):
@@ -412,13 +503,13 @@ def test_builder_adds_the_weights_of_equal_edges():
         wrong.embed(large, np.zeros((16, 2), dtype=int))
     # The sum of the weights of equal entries must fit into 64 bits too.
     for add in (Builder.encode, Builder.excite):
-        wrong = Builder(2)
+        wrong = Builder(5, 16)
         wrong.neurons("a", 2)
         add(wrong, 0, 0, 2**63 - 1)
         add(wrong, 0, 0, 2**63 - 1)
         with pytest.raises(ValueError, match="sum of the weights"):
             wrong.model(0)
-    fine = Builder(2)
+    fine = Builder(5, 16)
     fine.neurons("a", 2)
     for weight in (2**63 - 1, 5, -(2**63) + 1):
         fine.excite(0, 1, weight)
@@ -441,7 +532,7 @@ def test_the_round_with_matrices_and_the_round_on_edges_agree(small, puzzle):
         new = kernel.sparse_step(model, state)
         # The round k reads the token of the cell k - 1.
         token = None
-        if rounds <= model.cells:
+        if rounds <= model.places:
             token = (digits[rounds - 1], torch.tensor(rounds - 1))
         x, y, sigma = kernel.dense_step(matrices, y, sigma, token)
         assert np.array_equal(x.numpy(), new.x)
@@ -507,6 +598,50 @@ def test_the_numbers_of_a_run_count_each_round(small):
     assert runs.x_peak[0] >= runs.y_peak[0] and runs.wipes[0] == 0
 
 
+def test_the_c_kernel_checks_the_tokens_against_its_own_sizes():
+    # The kernel makes the lists of the reading one time, from the tables of the model at that
+    # time. C reads a token as an index of these lists. Thus the check of a token uses the
+    # sizes of these lists, also if a table of the model is a different one later.
+    rng = np.random.default_rng(23)
+    model = random_model(rng, places=1)
+    fast = FastKernel(model)
+    width = model.token_emb.shape[1]
+    object.__setattr__(model, "token_emb", np.zeros((300, width), dtype=np.int64))
+    object.__setattr__(model, "place_emb", np.zeros((7, width), dtype=np.int64))
+    assert (model.vocab, model.places) == (300, 7)
+    for bad in (5, 299):
+        with pytest.raises(ValueError, match="from 0 to 4"):
+            fast.run(np.full((1, 3), bad), 5)
+        with pytest.raises(ValueError, match="from 0 to 4"):
+            fast.checksums(np.full(3, bad), 2)
+        with pytest.raises(ValueError, match="from 0 to 4"):
+            fast.record(np.full(3, bad), 2)
+    # The kernel still reads a sequence of any length: it was made with one place.
+    assert fast.run(np.zeros((2, 3), dtype=np.uint8), 5, lengths=[3, 1]).rounds.shape == (2,)
+
+
+def test_an_and_with_no_positive_input_gets_its_1_from_the_bias():
+    from bdh_sudoku.backtracking.parts import Circuit
+
+    # `all_of` with an empty list `yes`: the target is 1 if no neuron of `no` is 1.
+    circuit = Circuit(3, 1)
+    block = circuit.g.neurons("block")
+    target = circuit.plain("target")
+    circuit.all_of(target, [], [block])
+    circuit.g.embed(np.eye(3, dtype=np.int64), np.zeros((1, 3), dtype=np.int64))
+    circuit.g.encode(circuit.start, 1)
+    circuit.g.encode(block, 2)
+    model = circuit.model()
+    # The token 1 opens the gates in the round 1. The bias has its first output in the round
+    # 2, thus the target has its first input in the round 3. The token 2 blocks it there.
+    state = kernel.sparse_start(model, [1, 0, 2, 0, 0, 2])
+    outputs = []
+    for _ in range(8):
+        state = kernel.sparse_step(model, state)
+        outputs.append(int(state.y[target]))
+    assert outputs == [0, 0, 0, 1, 1, 0, 1, 1]
+
+
 def test_the_c_kernel_gets_its_own_copy_of_the_tokens(small):
     # C uses a token as an index. The caller must not be able to change a token after the check.
     for tokens in (grid(SMALL_EASY)[None], grid(SMALL_EASY)[None].astype(np.int64)):
@@ -525,9 +660,9 @@ def test_the_c_kernel_refuses_wrong_inputs(small, normal):
     with pytest.raises(ValueError, match="16 tokens"):
         small.run(first[0], LIMIT)
     for bad in (np.full(16, 5), np.full(16, -1), np.full(16, 300)):
-        with pytest.raises(ValueError, match="digit from 0 to 4"):
+        with pytest.raises(ValueError, match="number from 0 to 4"):
             small.run(bad[None], LIMIT)
-        with pytest.raises(ValueError, match="digit from 0 to 4"):
+        with pytest.raises(ValueError, match="number from 0 to 4"):
             small.record(bad, 5)
     with pytest.raises(ValueError, match="whole number"):
         small.checksums(np.zeros(16), 5)
@@ -541,7 +676,7 @@ def test_the_c_kernel_refuses_wrong_inputs(small, normal):
     for bad in (np.full(16, 5), np.full(16, -1), np.zeros(15, dtype=int), np.zeros(16)):
         with pytest.raises(ValueError, match="clue|cells"):
             solve(small, bad, LIMIT)
-    with pytest.raises(ValueError, match="clue"):
+    with pytest.raises(ValueError, match="number from 0 to 4"):
         kernel.sparse_start(small.model, np.full(16, -1))
     with pytest.raises(ValueError, match="clue"):
         search(np.full(16, -1), 2)
@@ -559,7 +694,7 @@ def tiny_model(weight=1, drive=None):
 
     The model reads one token. The digit 1 makes the start neuron active.
     """
-    builder = Builder(1)
+    builder = Builder(2, 1)
     bias, start, loop = (builder.neurons(name) for name in ("bias", "start", "loop"))
     builder.synapses(start, bias)
     builder.gate([bias, loop], start)
@@ -599,12 +734,14 @@ def test_the_c_kernel_refuses_a_model_that_it_cannot_run():
     # The lists of the C kernel have counters with 32 bits.
     with pytest.raises(ValueError, match="neurons"):
         FastKernel(dataclasses.replace(model, count=2**29))
-    # The weights that read the tokens: tables of whole numbers with the sizes of the model.
+    # The weights that read the tokens: tables of whole numbers with lines of the same size, for
+    # one or more tokens and one or more places.
     for name, table in (
-        ("digit_emb", np.array([[0.0], [1.0]])),
-        ("digit_emb", np.array([[0], [1], [1]])),
-        ("cell_emb", np.array([[0], [0]])),
-        ("cell_emb", np.array([[0, 0]])),
+        ("token_emb", np.array([[0.0], [1.0]])),
+        ("token_emb", np.array([[0, 0], [1, 0]])),
+        ("token_emb", np.zeros((0, 1), dtype=np.int64)),
+        ("place_emb", np.zeros((0, 1), dtype=np.int64)),
+        ("place_emb", np.array([[0, 0]])),
         ("encoder", np.array([[0, 1]])),
         ("encoder", np.array([[0, 1, 0]]) * 0.5),
         ("encoder", np.array([0, 1, 0])),
@@ -616,7 +753,7 @@ def test_the_c_kernel_refuses_a_model_that_it_cannot_run():
     for name, table in (
         ("encoder", np.array([[0, 2**31, 0]])),
         ("encoder", np.array([[0, -(2**63), 0]])),
-        ("digit_emb", np.array([[0], [2**31]])),
+        ("token_emb", np.array([[0], [2**31]])),
     ):
         with pytest.raises(ValueError, match="32 bits|smaller numbers"):
             FastKernel(dataclasses.replace(model, **{name: table}))
@@ -625,8 +762,8 @@ def test_the_c_kernel_refuses_a_model_that_it_cannot_run():
     # is 2**30, and the product of the largest numbers and of the size of the vector is 2**31.
     wide = dataclasses.replace(
         model,
-        digit_emb=np.array([[0, 0], [1, 0]]),
-        cell_emb=np.array([[0, 0]]),
+        token_emb=np.array([[0, 0], [1, 0]]),
+        place_emb=np.array([[0, 0]]),
         encoder=np.array([[0, 2**30, 0], [0, 0, 0]]),
     )
     y, _ = FastKernel(wide).record(TINY_TOKENS[0], 2, model.groups["bias"].ravel())
@@ -779,9 +916,9 @@ def test_the_model_has_the_properties_of_the_family(normal):
     assert len(np.unique(model.gs_value * model.count + model.gs_key)) == len(model.gs_value)
     assert model.drive.sum() == 1
     # The weights that read the puzzle are whole numbers too.
-    for table in (model.digit_emb, model.cell_emb, model.encoder):
+    for table in (model.token_emb, model.place_emb, model.encoder):
         assert table.dtype == np.int64
-    assert model.digit_emb.shape == (10, 28) and model.cell_emb.shape == (81, 28)
+    assert model.token_emb.shape == (10, 28) and model.place_emb.shape == (81, 28)
     assert model.encoder.shape == (28, model.count)
     # The encoder writes only to the clue neurons and to the start neuron.
     targets = np.flatnonzero(model.encoder.any(axis=0))
