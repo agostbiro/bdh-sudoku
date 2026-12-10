@@ -54,7 +54,7 @@ import numpy as np
 
 from bdh_sudoku.backtracking import parts
 from bdh_sudoku.backtracking.fast import FastKernel
-from bdh_sudoku.backtracking.parts import BIG, Circuit, Search
+from bdh_sudoku.backtracking.parts import BIG, Circuit
 from bdh_sudoku.paths import REPO_DIR
 
 SUMMARY_FILE = "results/sat/summary.json"
@@ -123,15 +123,17 @@ def build(variables, clauses):
     """Return the model for formulas with up to `variables` variables and `clauses` clauses."""
     if variables < 1 or clauses < 1 or FIRST + 2 * variables > 256:
         raise ValueError("A model needs from 1 to 126 variables and 1 or more clauses.")
-    literals = 2 * variables
-    levels = variables + 1
-    vocab = FIRST + literals
-    # The literal 2 * v is the variable v, and the literal 2 * v + 1 is its opposite.
-    opposite = np.arange(literals) ^ 1
-    variable = np.arange(literals) // 2
+    c = Circuit(FIRST + 2 * variables, 1)
+    rules(c, *read_tokens(c, variables, clauses))
+    return c.model()
 
-    c = Circuit(vocab, 1)
-    g, bias, plain = c.g, c.bias, c.plain
+
+def read_tokens(c, variables, clauses):
+    """Give a circuit the reading of a formula from a stream of tokens. Return the neurons
+    `seen`, `clause` and `shut` (see `rules`)."""
+    literals = 2 * variables
+    vocab = FIRST + literals
+    g = c.g
 
     # --- The tokens -------------------------------------------------------------------------
     # The vector of a token has a 1 at the number of the token. The encoder gives each token
@@ -180,6 +182,31 @@ def build(variables, clauses):
     # `shut` needs a CLOSE token too. The sum of the token neurons is its threshold.
     g.excite(shut, close)
     g.excite(shut[:, None], tokens[None, :], -1)
+    return seen, clause, shut
+
+
+def rules(c, seen, clause, shut, search=None):
+    """Give a circuit the formula in the synapses, the rule of SAT and the search.
+
+    `c` is a `parts.Circuit` or a `parts.Task`. The caller gives the neurons of the reading and
+    makes them active before the start neuron of `c` is active:
+
+    - `seen[l]` has the output 1 for one round for each literal l of the formula, in the order
+      of the formula. The literal 2 * v is the variable v, and 2 * v + 1 is its opposite.
+    - `clause[j]` has the output 1 in the same round, if the literal is in the clause j.
+    - `shut[j]` has the output 1 for one round if the formula has the clause j.
+
+    With `search`, the task uses this search of a circuit with more than one task, and makes
+    no search of its own.
+    """
+    literals, clauses = len(seen), len(clause)
+    variables = literals // 2
+    levels = variables + 1
+    # The literal 2 * v is the variable v, and the literal 2 * v + 1 is its opposite.
+    opposite = np.arange(literals) ^ 1
+    variable = np.arange(literals) // 2
+    g, one, plain = c.g, c.one, c.plain
+
     # A closed clause is a fact.
     c.remember(shut)
 
@@ -205,7 +232,7 @@ def build(variables, clauses):
     c.remember(unfalse)
     # A literal is alive if no entry makes it false. `alive` asks this question in each round.
     # The two writers have the same gate: they do not write a literal that is false already.
-    g.excite(alive, bias)
+    g.excite(alive, one)
     for neurons in (alive, false, trail):
         c.open_unless(neurons, false, unfalse)
 
@@ -231,7 +258,7 @@ def build(variables, clauses):
     g.excite(clause_key, tight)
     free = plain("free", variables)
     g.excite(free[:, None], alive.reshape(variables, 2))
-    g.excite(free, bias, -1)
+    g.excite(free, one, -1)
     force = g.neurons("force", literals)
     g.excite(force, free[variable])
     g.gate(force, seen)
@@ -239,9 +266,9 @@ def build(variables, clauses):
     # --- The conflict -----------------------------------------------------------------------
     empty = plain("empty", clauses)
     g.excite(empty, tight)
-    g.excite(empty, bias, -1)
+    g.excite(empty, one, -1)
     sound = plain("sound")
-    g.excite(sound, bias)
+    g.excite(sound, one)
     g.excite(sound, empty, -1)
 
     # --- The choice of the next guess -------------------------------------------------------
@@ -256,7 +283,7 @@ def build(variables, clauses):
     # - a guess, if there is no conflict and a variable has no value,
     # - a step back, if there is a conflict,
     # - a stop, if there is no conflict and each variable has a value.
-    search = Search(c, levels, begin, WINDOW)
+    search = parts.search_for(c, levels, begin, WINDOW, search)
     search.writes(false)
     search.guess_if(yes=[can_branch, sound])
     search.back_if(no=[sound])
@@ -272,7 +299,7 @@ def build(variables, clauses):
     # new level, which is the key from t + 4.
     g.excite(decide, pick)
     g.excite(decide, push[2])
-    g.excite(decide, bias, -1)
+    g.excite(decide, one, -1)
     # Pop at t: `unfalse` and `untrail` fire at t + 1 for each entry of the trail of the level.
     # Their y is the number in the trail. Thus one round cancels each entry exactly.
     for eraser in (unfalse, untrail):
@@ -300,8 +327,6 @@ def build(variables, clauses):
     answer = plain("answer", literals)
     g.excite(answer, search.done)
     g.excite(answer, alive[opposite], -1)
-
-    return c.model()
 
 
 def literals_of(formula, variables):
@@ -484,8 +509,16 @@ def solve(fast, formulas, max_rounds=None, threads=None, wipe=False):
     watch = [groups["push"][0], groups["pop"][0]]
     read = np.concatenate([groups["answer"], [groups["done"], groups["failed"]]])
     wipe = groups["quiet"] if wipe else None
-    # The runs are in groups of streams of similar lengths. The results go back to the order of
-    # the formulas.
+    runs = run_streams(fast, lines, max_rounds, watch, read, threads, wipe)
+    return answers(runs, variables, model.count, max_rounds)
+
+
+def run_streams(fast, lines, max_rounds=None, watch=(), read=(), threads=None, wipe=None):
+    """Run a model that reads streams of any length on each stream of tokens of `lines`.
+
+    The result has the `Runs` of `FastKernel.run`, in the order of the streams. The runs are in
+    groups of streams of similar lengths (see `_groups`).
+    """
     parts = _groups([len(line) for line in lines], TABLE_TOKENS)
     results = []
     for part in parts:
@@ -493,14 +526,23 @@ def solve(fast, formulas, max_rounds=None, threads=None, wipe=False):
         results.append(
             fast.run(table, max_rounds, watch, read, threads, wipe=wipe, lengths=lengths)
         )
+    # The results go back to the order of the streams.
     order = np.concatenate(parts)
     fields = {}
     for field in dataclasses.fields(results[0]):
         joined = np.concatenate([getattr(result, field.name) for result in results])
         fields[field.name] = np.empty_like(joined)
         fields[field.name][order] = joined
-    runs = type(results[0])(**fields)
-    true = runs.active[:, :-2].reshape(len(lines), variables, 2)
+    return type(results[0])(**fields)
+
+
+def answers(runs, variables, count, max_rounds=None):
+    """Return the `Answers` of some runs of a model with `count` neurons.
+
+    The runs watch the first `push` neuron and the first `pop` neuron. They read the answer
+    neurons, then `done` and `failed`.
+    """
+    true = runs.active[:, :-2].reshape(len(runs.rounds), variables, 2)
     # A run that the limit ended has no round without a change. It did `max_rounds` rounds.
     rounds = np.where(runs.rounds < 0, max_rounds or 0, runs.rounds)
     return Answers(
@@ -512,11 +554,11 @@ def solve(fast, formulas, max_rounds=None, threads=None, wipe=False):
         runs.active[:, -1],
         runs.watched[:, 0],
         runs.watched[:, 1],
-        runs.x_active / rounds / model.count,
-        runs.y_active / rounds / model.count,
+        runs.x_active / rounds / count,
+        runs.y_active / rounds / count,
         runs.max_sigma,
-        runs.x_peak / model.count,
-        runs.y_peak / model.count,
+        runs.x_peak / count,
+        runs.y_peak / count,
         runs.wipes,
     )
 
@@ -539,7 +581,8 @@ def model_events(fast, formula, rounds, wipe=False):
     wipe = model.groups["quiet"] if wipe else None
     # The list of the outputs that are not 0 is short. A table with the y of each round is
     # large for a long run.
-    return _events(variables, fast.firings(tokens, rounds, np.concatenate(numbers), wipe=wipe))
+    lines = fast.firings(tokens, rounds, np.concatenate(numbers), wipe=wipe)
+    return firing_events(variables, lines)
 
 
 def read_events(model, y):
@@ -550,10 +593,10 @@ def read_events(model, y):
     if y.ndim != 2 or y.shape[1] != 2 * variables:
         raise ValueError(f"The outputs must have {2 * variables} neurons in each round.")
     rounds, neurons = np.nonzero(y)
-    return _events(variables, np.stack([rounds, neurons, y[rounds, neurons]], axis=1))
+    return firing_events(variables, np.stack([rounds, neurons, y[rounds, neurons]], axis=1))
 
 
-def _events(variables, lines):
+def firing_events(variables, lines):
     """Return the events from the outputs that are not 0 of the `decide` neurons and the
     `undecide` neurons: a line (round from 0, neuron, y) for each, in the order of the rounds."""
     events = []
@@ -644,9 +687,23 @@ def mixed_formulas(count, variables, least, most, seed):
 
 
 def compare(fast, formulas, max_rounds=None, threads=None):
-    """Run the model and the program `dpll` on each formula. Return counts of their agreement.
+    """Run the model and the program `dpll` on each formula. Return counts of their agreement
+    (see `agreement`)."""
+    variables, _ = sizes(fast.model)
+    result = solve(fast, formulas, max_rounds, threads)
 
-    The result is a dictionary:
+    def events_of(number):
+        return model_events(fast, formulas[number], int(result.rounds[number]))
+
+    return agreement(formulas, variables, result, events_of, max_rounds)
+
+
+def agreement(formulas, variables, result, events_of, max_rounds=None):
+    """Return counts of the agreement of some runs of a model with the program `dpll`.
+
+    `result` has the `Answers` of the model for the formulas, and `max_rounds` is the limit of
+    rounds of its runs. `events_of(number)` gives the guesses of the run of the formula
+    `number`, in the form of the events of `dpll`. The result is a dictionary:
 
     - `formulas`: the number of formulas, and `solvable`: how many have a solution for the
       program.
@@ -663,8 +720,6 @@ def compare(fast, formulas, max_rounds=None, threads=None):
       limit ended counts with the rounds of the limit. A part is the mean of the formulas, and
       the part of a formula is the mean of the rounds of its run.
     """
-    variables, _ = sizes(fast.model)
-    result = solve(fast, formulas, max_rounds, threads)
     rounds = np.where(result.rounds < 0, max_rounds or 0, result.rounds)
     solvable = same_answer = good = same_guesses = 0
     for number, formula in enumerate(formulas):
@@ -679,7 +734,7 @@ def compare(fast, formulas, max_rounds=None, threads=None):
         else:
             same_answer += end == "solution" and result.values[number].tolist() == expected
         if stopped:
-            same_guesses += model_events(fast, formula, int(result.rounds[number])) == events
+            same_guesses += events_of(number) == events
     return {
         "formulas": len(formulas),
         "solvable": int(solvable),

@@ -19,7 +19,7 @@ background = $(DC) bash -c \
 	startup-tests tests gpu-tests interpretability-jobs interpretability-analysis \
 	interpretability-notebook interpretability-y-off interpretability-y-off-summary \
 	rule-copy-jobs rule-copy-analysis rule-copy-notebook backtracking backtracking-notebook \
-	maze maze-notebook sat sat-notebook
+	maze maze-notebook sat sat-notebook shared shared-notebook
 
 help: ## Show the list of the targets.
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-26s %s\n", $$1, $$2}'
@@ -135,6 +135,13 @@ sat: ## Compare the SAT model with a normal program on 262,000 formulas (CPU, ab
 sat-notebook: ## Run the SAT notebook and save its outputs.
 	$(DC) jupyter nbconvert --to notebook --execute --inplace \
 	  --ExecutePreprocessor.record_timing=False notebooks/sat.ipynb
+
+shared: ## Compare the model for three tasks with three normal programs (CPU, about 2.5 hours).
+	$(DC) python -m bdh_sudoku.backtracking.shared
+
+shared-notebook: ## Run the notebook of the model for three tasks and save its outputs.
+	$(DC) jupyter nbconvert --to notebook --execute --inplace \
+	  --ExecutePreprocessor.record_timing=False notebooks/shared.ipynb
 
 startup-tests: ## Do the startup tests.
 	$(DC) python -m bdh_sudoku.startup_tests

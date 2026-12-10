@@ -516,6 +516,81 @@ formulas and compares the forms of the round:
 make sat-notebook
 ```
 
+## Model for three tasks
+
+The [shared model notebook](notebooks/shared.ipynb) shows a fifth model. It is one model of the
+BDH family that does the three tasks of the models above: it solves a Sudoku, it finds the way
+out of a maze, and it solves a SAT problem. Nobody trained it: the module
+`bdh_sudoku.backtracking.shared` writes each weight. The three models above get a problem as
+tokens that are made for their task. This model answers two questions: can one graph do the
+three tasks with one search, and can it read each problem as plain text?
+
+- The input is a text in ASCII. A token is one character, and the model reads one character in
+  each round. A character has no place. The three kinds of text, each one on one line:
+
+  ```text
+  5 3 . . 7 . . . . 6 . . 1 9 5 . . .      (and so on: 81 symbols, a dot for an empty cell)
+  . # . . . . # . # . S . . # G . # . # .
+  BEGIN not-x1 x2 CLOSE not-x1 x3 CLOSE not-x2 not-x3 x4 CLOSE END
+  ```
+
+- The model counts the cells of a grid by itself. It reads the words `CLOSE`, `END` and `not-`
+  letter by letter, and the number of a variable digit by digit. Of the word `BEGIN` it reads
+  only the letter `B`, which opens the reading of a formula. While the model reads, the Hebbian
+  rule writes the problem to the synapses.
+- The text does not say which task it is. The model finds the task after the end of the text:
+  in the first round after it for a formula, and one round later for a grid. A text that ends
+  with the word `END` is a formula. A grid with the letter `S` is a maze, and a grid with no
+  `S` is a Sudoku.
+- The three tasks use one search. The stack of levels, the detector of a rest, the pulses of a
+  guess and of a step back and the two ends are the same neurons for each task. Each task has
+  its own rule neurons. In a run of one task, the rule neurons of the two other tasks have no
+  output.
+- The run of a task is the run of the model for this task alone, some rounds later: the same
+  answer, and the same guesses or moves in the same order. One thing is different for the maze:
+  the search waits 5 rounds at each rest, and the model for the maze alone waits 3 rounds.
+- The model of the comparison is for a Sudoku of 9 by 9, a maze of 16 by 16, and formulas with
+  up to 50 variables and 240 clauses. It has 21,145 neurons. The three models for one task with
+  these sizes have 21,278 neurons together: this model has the search one time, and the reading
+  of a text is new.
+- This model solves all 3,831,994 puzzles of `train.csv`. On each of them, the run has the
+  answer and the numbers of guesses of the backtracking model, and 84 rounds more: 80 rounds
+  for the spaces of the text, and 4 rounds for the start of the search. For the first 2,000
+  puzzles, each guess is the guess of the normal program `search.search`.
+- The model makes the moves of the normal program `maze.escape` in the same order on all 222,000
+  random mazes of the comparison. 40,421 of them have no way out. The 2,000 mazes of 31 by 31
+  are larger than the grid of the model. A second model with a larger grid for the maze runs
+  them. It has 40,180 neurons.
+- The model makes the guesses of the normal program `sat.dpll` in the same order on all 262,000
+  random formulas of the comparison. 81,078 of them have no solution. The program gets the 50
+  variables of the model for each formula. 260,000 of the formulas are from sets with fewer
+  variables. A variable that is in no clause has no value: the model and this program guess a
+  value for it when the search comes to it.
+- The model does not check the text. A text that ends in a wrong place starts no task. Other
+  errors have no defined result: some wrong texts start a task. The sizes are in the weights: a
+  smaller maze gets walls around it, and the search of a formula can guess values for
+  variables that the formula does not use.
+- A run takes more time than a run of a model for one task. In one measurement, it takes about
+  1.5 times as long for a Sudoku, 2 times for a formula with 50 variables and 5 times for a
+  maze of 16 by 16.
+- As means of the runs, from 0.1% to 1.7% of the neurons have an output and from 1.3% to 5.0%
+  have an input. The BDH paper measures about 5% on a language model. This number is a
+  measurement, not a part of the definition of the family.
+
+This command compares the model with the three programs. It uses only the CPU, it reads
+`train.csv` and writes the counts to `results/shared/summary.json`:
+
+```bash
+make shared
+```
+
+This command runs the notebook. The notebook reads the counts. It also runs a small model on
+one example of each task and compares the forms of the round:
+
+```bash
+make shared-notebook
+```
+
 ## Tests
 
 Most tests use made-up data. Two tests read real files. One test reads the real results in

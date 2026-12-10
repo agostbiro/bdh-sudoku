@@ -2,7 +2,8 @@
 
 `build` writes all weights by hand. The parts of `parts.py` give the start of the run, the
 facts in the synapses and the control of the search. The rules of Sudoku and the choice of a
-guess are in this module. The search is a depth-first search. At each level it removes
+guess are in this module, in `rules`. A model that reads the puzzle in another way can use
+`rules` too. The search is a depth-first search. At each level it removes
 candidates with two rules (naked single and hidden single) until nothing changes. Then it does one
 of three things. If a cell or a unit has no place for a digit, it goes back one level. If a cell
 is open, it guesses a digit and goes down one level. If not, the grid is solved and the model
@@ -43,7 +44,7 @@ t + 1, and a gate can read it from the round t + 2.
 import numpy as np
 
 from bdh_sudoku.backtracking import parts
-from bdh_sudoku.backtracking.parts import BIG, Circuit, Search
+from bdh_sudoku.backtracking.parts import BIG, Circuit
 
 # The role of each group of neurons.
 ROLES = parts.ROLES | {
@@ -93,6 +94,27 @@ def build(order=3):
     """Return the model for a Sudoku whose boxes have the side `order`."""
     side = order * order
     cells = side * side
+    c = Circuit(side + 1, cells)
+    # The start neuron is active only in the round that reads the token of the last cell. Then
+    # the bias neuron has an output, and `begin` gives three pulses, one after the other.
+    begin = parts.begin(c, 3)
+    clue = rules(c, begin, order)
+    # A clue neuron is active only in the round that reads the token of its cell, if the token
+    # has its digit.
+    parts.read_grid(c, clue, side, side)
+    return c.model()
+
+
+def rules(c, begin, order=3, search=None):
+    """Give a circuit the rules of Sudoku and the search. Return the `clue` neurons.
+
+    `c` is a `parts.Circuit` or a `parts.Task`, and `begin` has its three pulses of
+    `parts.begin`. The caller must make the neuron `clue[cell, digit - 1]` active for one round
+    for each clue of the puzzle, before the start neuron of `c` is active. With `search`, the
+    task uses this search of a circuit with more than one task, and makes no search of its own.
+    """
+    side = order * order
+    cells = side * side
     levels = cells + 1
     unit_cells = units(order)
     # member[u, c] is 1 if the cell c is in the unit u.
@@ -106,20 +128,13 @@ def build(order=3):
     same_digit = np.eye(side, dtype=np.int64)
     other_digit = 1 - same_digit
 
-    c = Circuit(side + 1, cells)
-    g, bias, plain = c.g, c.bias, c.plain
+    g, one, plain = c.g, c.one, c.plain
 
-    # --- The start of the run ---------------------------------------------------------------
-    # The start neuron is active only in the round that reads the token of the last cell. Then
-    # the bias neuron has an output, and `begin` gives three pulses, one after the other.
-    begin = parts.begin(c, 3)
-
-    # A clue neuron is active only in the round that reads the token of its cell, if the token
-    # has its digit. Each clue becomes a synapse on the bias key. `recall` reads the clues one
-    # time, when the level 0 is ready.
+    # --- The clues --------------------------------------------------------------------------
+    # Each clue becomes a synapse on the bias key. `recall` reads the clues one time, when the
+    # level 0 is ready.
     clue = g.neurons("clue", cells, side)
     recall = g.neurons("recall", cells, side)
-    parts.read_grid(c, clue, side, side)
     c.remember(clue)
     g.excite(recall, begin[2])
     c.open_if(recall, clue)
@@ -134,7 +149,7 @@ def build(order=3):
     c.remember(unelim)
 
     # A candidate is alive if no entry removes it. `cand` asks this question in each round.
-    g.excite(cand, bias)
+    g.excite(cand, one)
     for reader in (cand, elim, trail):
         c.open_unless(reader, elim, unelim)
 
@@ -149,13 +164,13 @@ def build(order=3):
 
     # --- The conflicts ----------------------------------------------------------------------
     empty_cell = plain("empty_cell", cells)
-    g.excite(empty_cell, bias)
+    g.excite(empty_cell, one)
     g.excite(empty_cell[:, None], cand, -1)
     no_place = plain("no_place", 3 * side, side)
-    g.excite(no_place, bias)
+    g.excite(no_place, one)
     g.excite_matrix(no_place, cand, -np.kron(member, same_digit))
     sound = plain("sound")
-    g.excite(sound, bias)
+    g.excite(sound, one)
     g.excite(sound, empty_cell, -1)
     g.excite(sound, no_place, -1)
 
@@ -165,7 +180,7 @@ def build(order=3):
     three_up = plain("three_up", cells)
     for counter, least in ((two_up, 2), (three_up, 3)):
         g.excite(counter[:, None], cand)
-        g.excite(counter, bias, 1 - least)
+        g.excite(counter, one, 1 - least)
     pair = plain("pair", cells)  # The cell has exactly 2 candidates.
     opened = plain("open", cells)  # The cell has 2 or more candidates.
     g.excite(pair, two_up)
@@ -184,7 +199,7 @@ def build(order=3):
     g.excite_matrix(branch, cand, np.kron(same_cell, parts.first_of(side)))
     g.excite(branch, pick_pair[:, None])
     g.excite(branch, pick_open[:, None])
-    g.excite(branch, bias, -1)
+    g.excite(branch, one, -1)
     can_branch = plain("can_branch")
     g.excite(can_branch, branch)
 
@@ -195,7 +210,7 @@ def build(order=3):
     # - a guess, if the grid has no conflict and a cell is open,
     # - a step back, if the grid has a conflict,
     # - a stop, if the grid has no conflict and no open cell.
-    search = Search(c, levels, begin, WINDOW)
+    search = parts.search_for(c, levels, begin, WINDOW, search)
     search.writes(elim)
     search.guess_if(yes=[can_branch, sound])
     search.back_if(no=[sound])
@@ -213,7 +228,7 @@ def build(order=3):
     # is the key from t + 4. The writers remove the other digits of the cell at t + 4.
     g.excite(decide, branch)
     g.excite(decide, push[2])
-    g.excite(decide, bias, -1)
+    g.excite(decide, one, -1)
     # Pop at t: `unelim` and `untrail` fire at t + 1 for each entry of the trail of the level.
     # Their y is the number in the trail. Thus one round cancels each entry exactly.
     for eraser in (unelim, untrail):
@@ -240,7 +255,7 @@ def build(order=3):
         g.excite_matrix(writer, decide, to_cell)
         # A write needs an alive candidate. This keeps the x of the writers sparse.
         g.excite(writer, cand, BIG)
-        g.excite(writer, bias, -BIG)
+        g.excite(writer, one, -BIG)
         # Pop at t: the old entries leave memory at t + 2 and `cand` is correct again at t + 3.
         # The rules are correct at t + 4. Thus the writers must not use the rules at t + 3 and
         # t + 4. Only the failed guess is written, at t + 4, on the level below (key from t + 5).
@@ -252,6 +267,6 @@ def build(order=3):
     answer = plain("answer", cells, side)
     g.excite(answer, naked)
     g.excite(answer, search.done)
-    g.excite(answer, bias, -1)
+    g.excite(answer, one, -1)
 
-    return c.model()
+    return clue

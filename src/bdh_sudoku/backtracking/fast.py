@@ -421,7 +421,17 @@ def solve(fast, clues, max_rounds=None, threads=None, wipe=False):
     read = np.concatenate([groups["answer"].ravel(), [groups["done"], groups["failed"]]])
     wipe = groups["quiet"] if wipe else None
     runs = fast.run(clues, max_rounds, watch, read, threads, wipe=wipe)
-    answer = runs.active[:, :-2].reshape(len(clues), model.places, model.vocab - 1)
+    return solutions(runs, model.places, model.vocab - 1, model.count, max_rounds)
+
+
+def solutions(runs, cells, side, count, max_rounds=None):
+    """Return the `Solutions` of some runs of a model with `count` neurons, for puzzles with
+    this number of cells and of digits.
+
+    The runs watch the first `push` neuron and the first `pop` neuron. They read the answer
+    neurons, then `done` and `failed`.
+    """
+    answer = runs.active[:, :-2].reshape(len(runs.rounds), cells, side)
     digits = np.where(answer.sum(axis=2) == 1, answer.argmax(axis=2) + 1, 0).astype(np.uint8)
     # A run that the limit ended has no round without a change. It did `max_rounds` rounds.
     rounds = np.where(runs.rounds < 0, max_rounds or 0, runs.rounds)
@@ -432,10 +442,10 @@ def solve(fast, clues, max_rounds=None, threads=None, wipe=False):
         runs.active[:, -1],
         runs.watched[:, 0],
         runs.watched[:, 1],
-        runs.x_active / rounds / model.count,
-        runs.y_active / rounds / model.count,
+        runs.x_active / rounds / count,
+        runs.y_active / rounds / count,
         runs.max_sigma,
-        runs.x_peak / model.count,
-        runs.y_peak / model.count,
+        runs.x_peak / count,
+        runs.y_peak / count,
         runs.wipes,
     )

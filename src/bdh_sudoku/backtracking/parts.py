@@ -7,9 +7,12 @@ build this search from the parts of this module:
 
 - `Circuit` has the two neurons that start a run, neurons with an open gate, facts in the
   synapses and the readers of facts.
+- `Tasks` is a circuit for more than one task. Each task is a `Task`: it has its own start
+  neuron, and the neurons of a task have an open gate only if its task started.
 - `begin` gives pulses when the search starts.
 - `Search` is the control of a depth-first search: the stack of levels, the detector of a rest
-  and the three ends of a rest (a guess, a step back, a stop).
+  and the three ends of a rest (a guess, a step back, a stop). Some tasks can share one
+  `Search`.
 - `first_of` gives the weights that keep the first active neuron of a line.
 - `read_grid` gives the weights that read an input with one token for each cell of a grid.
 
@@ -23,6 +26,8 @@ In the comments, "at t" is the round in which a neuron has its output y. A write
 synapse after the round t + 1, and a gate can read it from the round t + 2.
 """
 
+import copy
+
 import numpy as np
 
 from bdh_sudoku.backtracking.graph import Builder
@@ -33,6 +38,7 @@ BIG = 1000
 # The role of each group of neurons that a part makes.
 ROLES = {
     "bias": "Gets the constant input 1. An edge from it is a threshold.",
+    "on": "The bias, one round later, in a run of its task. An edge from it is a threshold.",
     "start": "A token makes it active, one time. Its synapse opens the plain gates.",
     "running": "The bias, one round later.",
     "begin": "Three pulses, one after the other, when the search starts.",
@@ -63,13 +69,16 @@ def first_of(count):
 class Circuit:
     """A builder with the neurons that start a run, and with facts in the synapses.
 
-    `g` is the `Builder`. `bias` is the neuron with the constant input 1. `start` is a neuron
-    that a token makes active, one time in a run.
+    `g` is the `Builder`. `bias` is the neuron with the constant input 1. `one` is the neuron
+    whose edges are the thresholds: its output is 1 after the start. Here it is the bias. `start`
+    is a neuron
+    that a token makes active, one time in a run. In a circuit for more than one task, `start`
+    has the start neuron of each task (see `Tasks`): one of them becomes active in a run.
     """
 
     def __init__(self, vocab, places):
         self.g = Builder(vocab, places)
-        self.bias = self.g.neurons("bias")
+        self.bias = self.one = self.g.neurons("bias")
         self.start = self.g.neurons("start")
         # The start neuron gets its activity from a token. It writes one synapse, which stays 1
         # for the rest of the run. This synapse opens the gate of the bias neuron and the plain
@@ -80,7 +89,8 @@ class Circuit:
     def plain(self, name, *shape):
         """Make neurons whose gate is always open after the start. Their y is their x."""
         numbers = self.g.neurons(name, *shape)
-        self.g.gate(numbers, self.start)
+        for start in np.ravel(self.start):
+            self.g.gate(numbers, start)
         return numbers
 
     def remember(self, writers, keys=None):
@@ -104,7 +114,8 @@ class Circuit:
 
     def open_unless(self, readers, facts, cancels=None):
         """Open the gate of each reader if its fact is not in the synapses (see `open_if`)."""
-        self.g.gate(readers, self.start)
+        for start in np.ravel(self.start):
+            self.g.gate(readers, start)
         self.g.gate(readers, facts, -1)
         if cancels is not None:
             self.g.gate(readers, cancels)
@@ -112,30 +123,104 @@ class Circuit:
     def all_of(self, target, yes, no=()):
         """Give `target` the input 1 if each neuron of `yes` is 1 and each neuron of `no` is 0.
 
-        The neurons of `yes` must have the output 0 or 1. With no neuron in `yes`, the bias
-        neuron gives the input 1.
+        The neurons of `yes` must have the output 0 or 1. With no neuron in `yes`, the neuron
+        `one` gives the input 1.
         """
         if len(yes):
             self.g.excite(target, list(yes))
         if len(no):
             self.g.excite(target, list(no), -1)
         if len(yes) != 1:
-            self.g.excite(target, self.bias, 1 - len(yes))
+            self.g.excite(target, self.one, 1 - len(yes))
 
     def model(self):
         """Return the finished model."""
         return self.g.model(self.bias)
 
 
+class Scope:
+    """The builder of a circuit, for one task: a new group gets the name of the task in front.
+
+    The group `clue` of the task `sudoku` has the name `sudoku.clue` in the model. `groups` has
+    the groups of the task by their short names. Each other call goes to the builder.
+    """
+
+    def __init__(self, builder, name):
+        self._builder = builder
+        self._front = f"{name}."
+
+    def neurons(self, name, *shape):
+        """Make a group of new neurons of the task and return their numbers."""
+        return self._builder.neurons(self._front + name, *shape)
+
+    @property
+    def groups(self):
+        """The neuron numbers of each group of the task, by the short name of the group."""
+        size = len(self._front)
+        groups = self._builder.groups.items()
+        return {name[size:]: numbers for name, numbers in groups if name.startswith(self._front)}
+
+    def __getattr__(self, name):
+        return getattr(self._builder, name)
+
+
+class Task(Circuit):
+    """One task of a circuit for more than one task (see `Tasks`).
+
+    It has the builder and the bias neuron of the circuit, and its own start neuron. Thus a
+    neuron with an open gate of this task (`plain`, `open_unless`) has an output only in a run
+    of this task. A function that gives a `Circuit` the rules of a task can give them to a
+    `Task` in the same way.
+
+    The thresholds of the task come from its neuron `on` and not from the bias. `on` gets the
+    input of the bias in each run, and its gate is open only in a run of this task: there it
+    copies the bias. In a run of another task, a neuron of this task can have an input x: `on`
+    has one, and a pulse of the search can give one to a rule neuron. But no neuron of the task
+    has an output y. The gate of `on` is closed, and so is each gate that reads the synapse of
+    the start neuron. Another gate of the task can be open: such a neuron has no output because
+    it gets no input. The run of a task is thus the run of a `Circuit` with the same rules, one
+    round later: each activity starts at `on`, and `on` is one round after the bias.
+    """
+
+    def __init__(self, circuit, name):
+        self.g = Scope(circuit.g, name)
+        self.bias = circuit.bias
+        self.start = self.g.neurons("start")
+        self.g.synapses(self.start, self.bias)
+        self.g.gate(self.bias, self.start)
+        self.one = self.g.neurons("on")
+        self.g.excite(self.one, self.bias)
+        self.g.gate(self.one, self.start)
+
+
+class Tasks(Circuit):
+    """A circuit for more than one task, with one bias neuron.
+
+    `tasks` has a `Task` for each name. A run is a run of one task: the input makes the start
+    neuron of this task active, one time. Its synapse opens the gate of the bias neuron and the
+    gates of the neurons of this task. The neurons that the circuit itself makes (`plain`,
+    `open_unless`) are for all tasks: the start of each task opens their gates. Their
+    thresholds come from the neuron `on` of the circuit, which copies the bias in each run.
+    """
+
+    def __init__(self, vocab, places, names):
+        self.g = Builder(vocab, places)
+        self.bias = self.g.neurons("bias")
+        self.tasks = {name: Task(self, name) for name in names}
+        self.start = np.array([task.start for task in self.tasks.values()])
+        self.one = self.plain("on")
+        self.g.excite(self.one, self.bias)
+
+
 def begin(circuit, count=3, source=None):
     """Return `count` plain neurons that fire one after the other when the search starts.
 
     The first one fires in the round after the first output of `source`, one time. The source
-    must then keep its output 1. With no source, it is the bias neuron: the search starts when
-    the start neuron has opened the gates.
+    must then keep its output 1. With no source, it is the neuron `one` of the circuit: the
+    search starts when the start neuron has opened the gates.
     """
     g = circuit.g
-    source = circuit.bias if source is None else source
+    source = circuit.one if source is None else source
     running = circuit.plain("running")
     pulses = circuit.plain("begin", count)
     g.excite(running, source)
@@ -170,6 +255,12 @@ class Search:
       becomes 1 and the model stops changing.
     - A stop: `done` becomes 1 and the model stops changing.
 
+    Some tasks of one circuit can share a search (see `Tasks`). Then the circuit makes the
+    search with no `begin`, and each task gets it from `share` with its own `begin`. The tasks
+    use the same neurons: the stack, the detector of a rest and the pulses. Each task gives its
+    own conditions for the ends of a rest. They add up, because the neurons of a task that does
+    not run are silent.
+
     The times of a guess, if `push[0]` fires at t:
 
     - `rise[k + 1]` and `leave[k]` fire at t + 1.
@@ -186,8 +277,9 @@ class Search:
     """
 
     def __init__(self, circuit, levels, begin, window):
-        g, bias, plain = circuit.g, circuit.bias, circuit.plain
-        self.circuit = circuit
+        g, bias, one, plain = circuit.g, circuit.bias, circuit.one, circuit.plain
+        self.circuit = self._root = circuit
+        self.levels, self.window = levels, window
         self.activity = activity = plain("activity", window)
         self.quiet = quiet = plain("quiet")
         self.push = push = plain("push", 3)
@@ -202,41 +294,37 @@ class Search:
 
         # --- The stack of levels ---
         g.synapses([rise, fall, leave], bias)
-        g.excite(at, bias)
+        g.excite(at, one)
         g.gate(at, rise)
         g.gate(at, fall)
         g.gate(at, leave, -1)
         g.excite(depth, at)
-        # `rise[0]` opens the level 0 when the search starts. It does not fire if a level is
-        # active already: `begin` fires again if all y become 0 during a run, and the level in
-        # the synapses must stay as it is.
-        g.excite(rise[0], begin[0])
+        # `rise[0]` opens the level 0 when the search starts (see `_begin`). It does not fire if
+        # a level is active already: `begin` fires again if all y become 0 during a run, and the
+        # level in the synapses must stay as it is.
         g.excite(rise[0], at, -BIG)
         # Push at t: `rise[k + 1]` and `leave[k]` fire at t + 1.
         g.excite(rise[1:], depth[:-1])
         g.excite(rise[1:], push[0])
-        g.excite(rise[1:], bias, -1)
+        g.excite(rise[1:], one, -1)
         # Pop at t: `fall[k - 1]` and `leave[k]` fire at t + 2.
         g.excite(fall[:-1], depth[1:])
         g.excite(fall[:-1], pop[1])
-        g.excite(fall[:-1], bias, -1)
+        g.excite(fall[:-1], one, -1)
         g.excite(leave, depth)
         g.excite(leave, [[push[0]], [pop[1]]])
-        g.excite(leave, bias, -1)
+        g.excite(leave, one, -1)
 
         # --- The rest ---
         # `activity[j]` is positive at t if a write neuron or a control pulse fired at
         # t - 1 - j. `writes` adds the write neurons of the task.
-        g.excite(activity[0], [push[0], pop[0], begin[0]])
+        g.excite(activity[0], [push[0], pop[0]])
         g.excite(activity[1:], activity[:-1])
         # `quiet` is 1 if nothing fired in the last rounds. It needs a level: it is silent
         # before the search starts.
         g.excite(quiet, at)
         g.excite(quiet, activity, -1)
         g.excite(quiet, [push[0], pop[0]], -BIG)
-        # `begin[0]` starts the delay line one round later. Thus it also holds `quiet` back
-        # itself.
-        g.excite(quiet, begin[0], -BIG)
 
         # --- The pulses ---
         # `push[0]` and `pop[0]` fire for one round: each one inhibits itself. The other
@@ -246,22 +334,75 @@ class Search:
         g.excite(push[1:], push[:-1])
         g.excite(pop[1:], pop[:-1])
 
+        # --- The task ---
+        # `_one` is a neuron that is 1 while the task of this search runs. An edge from it is
+        # a threshold of a condition of this task. `_wired` has the end neurons that have the
+        # inputs that are the same for each task. They come from `_root`, the circuit that
+        # made the search.
+        self._one = one
+        self._wired = set()
+        if begin is not None:
+            self._begin(begin)
+
+    def _begin(self, begin):
+        """Let the first pulse of `begin` start the search."""
+        g = self.circuit.g
+        g.excite(self.rise[0], begin[0])
+        # The pulse starts the delay line one round later. Thus it also holds `quiet` back
+        # itself.
+        g.excite(self.activity[0], begin[0])
+        g.excite(self.quiet, begin[0], -BIG)
+
+    def share(self, circuit, levels, begin, window):
+        """Return this search for one task of a circuit with more than one task.
+
+        `circuit` is the `Task`, and `begin` has its pulses. The task must not need more levels
+        or a longer window than the search has. The result has the same neurons, but only
+        the first `levels` levels: the task makes no entry for a level that it cannot reach.
+        The thresholds of the conditions of the task come from its neuron `on`, which is 1 only
+        in a run of this task.
+        """
+        if levels > self.levels or window > self.window:
+            raise ValueError("The task needs more levels or a longer window than the search has.")
+        other = copy.copy(self)
+        other.circuit = circuit
+        other.levels = levels
+        for name in ("rise", "fall", "leave", "at", "depth"):
+            setattr(other, name, getattr(self, name)[:levels])
+        other._one = circuit.one
+        other._begin(begin)
+        return other
+
+    def _at_rest(self, target, yes, no, always=(), never=()):
+        """Give `target` the input 1 at a rest if each neuron of `yes` is 1 and each neuron of
+        `no` is 0. `always` and `never` are such conditions of the search itself: they are the
+        same for each task, and the target gets them one time."""
+        g, name = self.circuit.g, int(target)
+        if name not in self._wired:
+            self._wired.add(name)
+            self._root.all_of(target, [self.quiet, *always], never)
+        if len(yes):
+            g.excite(target, list(yes))
+            g.excite(target, self._one, -len(yes))
+        if len(no):
+            g.excite(target, list(no), -1)
+
     def writes(self, neurons):
         """Count each output of these neurons as activity: there is no rest while they fire."""
         self.circuit.g.excite(self.activity[0], neurons)
 
     def guess_if(self, yes=(), no=()):
         """Make a guess at a rest if each neuron of `yes` is 1 and each neuron of `no` is 0."""
-        self.circuit.all_of(self.push[0], [self.quiet, *yes], no)
+        self._at_rest(self.push[0], yes, no)
 
     def back_if(self, yes=(), no=()):
         """Go back one level at a rest with these conditions. At the level 0, fail."""
-        self.circuit.all_of(self.pop[0], [self.quiet, *yes], [*no, self.depth[0]])
-        self.circuit.all_of(self.failed, [self.quiet, self.depth[0], *yes], no)
+        self._at_rest(self.pop[0], yes, no, never=[self.depth[0]])
+        self._at_rest(self.failed, yes, no, always=[self.depth[0]])
 
     def done_if(self, yes=(), no=()):
         """Stop with an answer at a rest with these conditions."""
-        self.circuit.all_of(self.done, [self.quiet, *yes], no)
+        self._at_rest(self.done, yes, no)
 
     def keep(self, writers):
         """Let the Hebbian rule store each output of `writers` on the key of the current level.
@@ -270,6 +411,14 @@ class Search:
         level.
         """
         self.circuit.g.synapses(np.asarray(writers).reshape(-1, 1), self.depth)
+
+
+def search_for(circuit, levels, begin, window, shared=None):
+    """Return the search of a task: a new `Search` of the circuit, or the search `shared` of a
+    circuit with more than one task, for the task `circuit` (see `Search.share`)."""
+    if shared is None:
+        return Search(circuit, levels, begin, window)
+    return shared.share(circuit, levels, begin, window)
 
 
 def read_grid(circuit, facts, rows, columns):

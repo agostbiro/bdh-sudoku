@@ -35,7 +35,7 @@ import numpy as np
 
 from bdh_sudoku.backtracking import parts
 from bdh_sudoku.backtracking.fast import FastKernel
-from bdh_sudoku.backtracking.parts import Circuit, Search
+from bdh_sudoku.backtracking.parts import Circuit
 from bdh_sudoku.paths import REPO_DIR
 
 SUMMARY_FILE = "results/maze/summary.json"
@@ -107,27 +107,41 @@ def build(rows, columns):
     cells = rows * columns
     if rows < 1 or columns < 1 or cells < 2:
         raise ValueError("A maze needs 2 or more cells.")
+    c = Circuit(4, cells)
+    # The start neuron is active only in the round that reads the token of the last cell. Then
+    # the bias neuron has an output, and `begin` gives three pulses, one after the other.
+    begin = parts.begin(c, 3)
+    kinds = rules(c, begin, rows, columns)
+    # A neuron of these groups is active only in the round that reads the token of its cell, if
+    # the token is of its kind.
+    parts.read_grid(c, np.stack(kinds, axis=1), rows, columns)
+    return c.model()
+
+
+def rules(c, begin, rows, columns, search=None):
+    """Give a circuit the walk in a maze and the search. Return the neurons `wall`, `origin`
+    and `goal`.
+
+    `c` is a `parts.Circuit` or a `parts.Task`, and `begin` has its three pulses of
+    `parts.begin`. The caller must make the neuron of each wall, of the start and of the goal
+    active for one round, before the start neuron of `c` is active. With `search`, the task
+    uses this search of a circuit with more than one task, and makes no search of its own.
+    """
+    cells = rows * columns
+    if rows < 1 or columns < 1 or cells < 2:
+        raise ValueError("A maze needs 2 or more cells.")
     # The way from the start has one cell for each level. Thus it has no more levels than cells.
     levels = cells
     near = neighbors(rows, columns)
     cell, direction = np.nonzero(near >= 0)
     target = near[cell, direction]
-
-    c = Circuit(4, cells)
-    g, bias, plain = c.g, c.bias, c.plain
-
-    # --- The start of the run ---------------------------------------------------------------
-    # The start neuron is active only in the round that reads the token of the last cell. Then
-    # the bias neuron has an output, and `begin` gives three pulses, one after the other.
-    begin = parts.begin(c, 3)
+    g, one, plain = c.g, c.one, c.plain
 
     # --- The maze ---------------------------------------------------------------------------
-    # A neuron of these groups is active only in the round that reads the token of its cell, if
-    # the token is of its kind. Each one becomes a synapse on the bias key.
+    # Each wall, the start and the goal become a synapse on the bias key.
     wall = g.neurons("wall", cells)
     origin = g.neurons("origin", cells)
     goal = g.neurons("goal", cells)
-    parts.read_grid(c, np.stack([wall, origin, goal], axis=1), rows, columns)
     for fact in (wall, origin, goal):
         c.remember(fact)
 
@@ -143,13 +157,13 @@ def build(rows, columns):
     # A cell is free if it is no wall and the search did not enter it. The search does not
     # enter a cell two times: the entry of `visit` stays when the search steps back.
     free = g.neurons("free", cells)
-    g.excite(free, bias)
+    g.excite(free, one)
     c.open_unless(free, wall)
     g.gate(free, visit, -1)
 
     # `here` reads the cell of the current level. It asks this question in each round.
     here = g.neurons("here", cells)
-    g.excite(here, bias)
+    g.excite(here, one)
     c.open_if(here, step, unstep)
 
     # --- The choice of the next move --------------------------------------------------------
@@ -158,7 +172,7 @@ def build(rows, columns):
     option = plain("option", cells, 4)
     g.excite(option[cell, direction], here[cell])
     g.excite(option[cell, direction], free[target])
-    g.excite(option[cell, direction], bias, -1)
+    g.excite(option[cell, direction], one, -1)
     # The first option of the four directions wins: `parts.first_of` gives the weights, the
     # same ones for each cell. A direction inhibits each later one.
     move = plain("move", cells, 4)
@@ -181,7 +195,7 @@ def build(rows, columns):
     # - a move, if the search is not in the goal and there is an option,
     # - a step back, if the search is not in the goal and there is no option,
     # - a stop, if the search is in the goal.
-    search = Search(c, levels, begin, WINDOW)
+    search = parts.search_for(c, levels, begin, WINDOW, search)
     search.writes(visit)
     search.writes(unstep)
     # `depart` fires 3 rounds after the first pulse of `begin`, and the start cell is in the
@@ -207,7 +221,7 @@ def build(rows, columns):
     for writer in (visit, step):
         g.excite(writer[target], move[cell, direction])
         g.excite(writer, push[2])
-        g.excite(writer, bias, -1)
+        g.excite(writer, one, -1)
         # The start cell is the cell of the level 0. No move enters it.
         g.excite(writer, depart, 2)
     # Pop at t: `unstep` and `left` fire at t + 3 for the cell of the level. `unstep` cancels
@@ -223,7 +237,7 @@ def build(rows, columns):
     g.excite(path, search.done)
     c.open_if(path, visit, left)
 
-    return c.model()
+    return wall, origin, goal
 
 
 def shape(model):
@@ -433,6 +447,15 @@ def walk(fast, mazes, max_rounds=None, threads=None, wipe=False):
     read = np.concatenate([groups["path"], [groups["done"], groups["failed"]]])
     wipe = groups["quiet"] if wipe else None
     runs = fast.run(mazes, max_rounds, watch, read, threads, wipe=wipe)
+    return walks(runs, model.count, max_rounds)
+
+
+def walks(runs, count, max_rounds=None):
+    """Return the `Walks` of some runs of a model with `count` neurons.
+
+    The runs watch the first `push` neuron and the first `pop` neuron. They read the `path`
+    neurons, then `done` and `failed`.
+    """
     # A run that the limit ended has no round without a change. It did `max_rounds` rounds.
     rounds = np.where(runs.rounds < 0, max_rounds or 0, runs.rounds)
     return Walks(
@@ -442,11 +465,11 @@ def walk(fast, mazes, max_rounds=None, threads=None, wipe=False):
         runs.active[:, -1],
         runs.watched[:, 0],
         runs.watched[:, 1],
-        runs.x_active / rounds / model.count,
-        runs.y_active / rounds / model.count,
+        runs.x_active / rounds / count,
+        runs.y_active / rounds / count,
         runs.max_sigma,
-        runs.x_peak / model.count,
-        runs.y_peak / model.count,
+        runs.x_peak / count,
+        runs.y_peak / count,
         runs.wipes,
     )
 
@@ -476,23 +499,44 @@ def model_events(fast, maze, rounds, wipe=False):
 def read_events(model, tokens, y):
     """Return the events of `model_events` from the outputs y (rounds, 2 * cells) of the
     `step` neurons and the `unstep` neurons in each round of a run."""
+    return firing_events(model.places, int(np.flatnonzero(tokens == START)[0]), y)
+
+
+def firing_events(cells, origin, y):
+    """Return the events of `model_events` for a maze with this number of cells and this start
+    cell, from the outputs y (rounds, 2 * cells) of the `step` and the `unstep` neurons."""
     events = []
     for number in np.flatnonzero(y.any(axis=1)):
         neurons = np.flatnonzero(y[number])
         if len(neurons) != 1 or y[number, neurons[0]] != 1:
             events.append(("error", int(number) + 1))
             continue
-        kind = "move" if neurons[0] < model.places else "back"
-        events.append((kind, int(neurons[0]) % model.places))
-    if events[:1] != [("move", int(np.flatnonzero(tokens == START)[0]))]:
+        kind = "move" if neurons[0] < cells else "back"
+        events.append((kind, int(neurons[0]) % cells))
+    if events[:1] != [("move", origin)]:
         return [("error", 0), *events]
     return events[1:]
 
 
 def compare(fast, mazes, max_rounds=None, threads=None):
-    """Run the model and the program `escape` on each maze. Return counts of their agreement.
+    """Run the model and the program `escape` on each maze. Return counts of their agreement
+    (see `agreement`). `mazes` has the form (mazes, rows, columns)."""
+    mazes = np.asarray(mazes)
+    result = walk(fast, mazes, max_rounds, threads)
 
-    `mazes` has the form (mazes, rows, columns). The result is a dictionary:
+    def events_of(number):
+        return model_events(fast, mazes[number], int(result.rounds[number]))
+
+    return agreement(mazes, result, events_of, max_rounds)
+
+
+def agreement(mazes, result, events_of, max_rounds=None):
+    """Return counts of the agreement of some runs of a model with the program `escape`.
+
+    `mazes` has the form (mazes, rows, columns). `result` has the `Walks` of the model for the
+    mazes, and `max_rounds` is the limit of rounds of its runs. `events_of(number)` gives the
+    moves of the run of the maze `number`, in the form of the events of `escape`. The result is
+    a dictionary:
 
     - `mazes`: the number of mazes, and `way_out`: how many have a way out for the program.
     - `stopped`: the runs of the model that stopped by themselves.
@@ -506,7 +550,6 @@ def compare(fast, mazes, max_rounds=None, threads=None):
       of a maze is the mean of its rounds.
     """
     mazes = np.asarray(mazes)
-    result = walk(fast, mazes, max_rounds, threads)
     rounds = np.where(result.rounds < 0, max_rounds or 0, result.rounds)
     way_out = same_answer = same_moves = 0
     for number, maze in enumerate(mazes):
@@ -524,7 +567,7 @@ def compare(fast, mazes, max_rounds=None, threads=None):
             and result.failed[number] == (way is None)
         )
         if stopped:
-            same_moves += model_events(fast, maze, int(result.rounds[number])) == events
+            same_moves += events_of(number) == events
     return {
         "mazes": len(mazes),
         "way_out": int(way_out),
