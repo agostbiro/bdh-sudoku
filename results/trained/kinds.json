@@ -1,0 +1,1119 @@
+{
+  "options": {
+    "searches": 2000,
+    "random": 600000,
+    "practice": 600000,
+    "steps": 3000,
+    "seed": 0
+  },
+  "sizes": {
+    "order": 3,
+    "rows": 16,
+    "columns": 16,
+    "variables": 50,
+    "clauses": 240
+  },
+  "blocks": [
+    {
+      "task": "sudoku",
+      "block": "naked",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "naked",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "hidden",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 29,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 194
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 62576
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "hidden",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "empty_cell",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 638,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 124
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 87569
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "empty_cell",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "no_place",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 847,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 173
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 86677
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "no_place",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "sound",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 6
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 14218
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "sound",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "counters",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "counters",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "kinds",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "kinds",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "pick_pair",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 80
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 3248
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 2423
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "pick_pair",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "pick_pair",
+      "with": [
+        "searches",
+        "random",
+        "practice"
+      ],
+      "examples": 1265874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "pick_open",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 47
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 7625
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 20147
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "pick_open",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 1
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 6
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "pick_open",
+      "with": [
+        "searches",
+        "random",
+        "practice"
+      ],
+      "examples": 1265874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "branch",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 40698,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 9013
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 78750
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 107125
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "branch",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 123779,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 2569
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 22085
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 113014
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "branch",
+      "with": [
+        "searches",
+        "random",
+        "practice"
+      ],
+      "examples": 1265874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "can_branch",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 7
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 90
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "can_branch",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "writes",
+      "with": [
+        "searches"
+      ],
+      "examples": 65874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 15
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 7040
+        }
+      }
+    },
+    {
+      "task": "sudoku",
+      "block": "writes",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 665874,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 12566,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "option",
+      "with": [
+        "searches"
+      ],
+      "examples": 54792,
+      "wrong_examples": 2310,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 754
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 51351
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 117498
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "option",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 654792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 111097
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "option",
+      "with": [
+        "searches",
+        "random",
+        "practice"
+      ],
+      "examples": 1254792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "move",
+      "with": [
+        "searches"
+      ],
+      "examples": 54792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 9
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 1536
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 70926
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "move",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 654792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "move",
+      "with": [
+        "searches",
+        "random",
+        "practice"
+      ],
+      "examples": 1254792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        },
+        "practice": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "can_move",
+      "with": [
+        "searches"
+      ],
+      "examples": 54792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "can_move",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 654792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "arrived",
+      "with": [
+        "searches"
+      ],
+      "examples": 54792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 8
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 2453
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "arrived",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 654792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "enters",
+      "with": [
+        "searches"
+      ],
+      "examples": 54792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "maze",
+      "block": "enters",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 654792,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 11173,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "free",
+      "with": [
+        "searches"
+      ],
+      "examples": 67814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "free",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 667814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "force",
+      "with": [
+        "searches"
+      ],
+      "examples": 67814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "force",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 667814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "empty",
+      "with": [
+        "searches"
+      ],
+      "examples": 67814,
+      "wrong_examples": 5,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 32303
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "empty",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 667814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "sound",
+      "with": [
+        "searches"
+      ],
+      "examples": 67814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 4
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 2646
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "sound",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 667814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "pick",
+      "with": [
+        "searches"
+      ],
+      "examples": 67814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 39
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 11475
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "pick",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 667814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "can_branch",
+      "with": [
+        "searches"
+      ],
+      "examples": 67814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "can_branch",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 667814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "writes",
+      "with": [
+        "searches"
+      ],
+      "examples": 67814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 1
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 13792
+        }
+      }
+    },
+    {
+      "task": "sat",
+      "block": "writes",
+      "with": [
+        "searches",
+        "random"
+      ],
+      "examples": 667814,
+      "wrong_examples": 0,
+      "tests": {
+        "searches": {
+          "examples": 13770,
+          "wrong_examples": 0
+        },
+        "random": {
+          "examples": 120000,
+          "wrong_examples": 0
+        }
+      }
+    }
+  ]
+}

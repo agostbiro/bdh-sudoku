@@ -19,7 +19,9 @@ background = $(DC) bash -c \
 	startup-tests tests gpu-tests interpretability-jobs interpretability-analysis \
 	interpretability-notebook interpretability-y-off interpretability-y-off-summary \
 	rule-copy-jobs rule-copy-analysis rule-copy-notebook backtracking backtracking-notebook \
-	maze maze-notebook sat sat-notebook shared shared-notebook
+	maze maze-notebook sat sat-notebook shared shared-notebook \
+	trained trained-again trained-kinds trained-notebook \
+	inner inner-again inner-small inner-notebook
 
 help: ## Show the list of the targets.
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-26s %s\n", $$1, $$2}'
@@ -142,6 +144,32 @@ shared: ## Compare the model for three tasks with three normal programs (CPU, ab
 shared-notebook: ## Run the notebook of the model for three tasks and save its outputs.
 	$(DC) jupyter nbconvert --to notebook --execute --inplace \
 	  --ExecutePreprocessor.record_timing=False notebooks/shared.ipynb
+
+trained: ## Compare the model with trained rules with three normal programs (CPU, 2.5 hours).
+	$(DC) python -m bdh_sudoku.backtracking.trained
+
+trained-again: ## Train the rules of the three tasks again (GPU, about 15 minutes), then compare.
+	$(DC) python -m bdh_sudoku.backtracking.trained --train
+
+trained-kinds: ## Train each rule with a part of the kinds of examples (GPU, about 15 minutes).
+	$(DC) python -m bdh_sudoku.backtracking.trained --kinds
+
+trained-notebook: ## Run the notebook of the trained rules and save its outputs.
+	$(DC) jupyter nbconvert --to notebook --execute --inplace \
+	  --ExecutePreprocessor.record_timing=False notebooks/trained.ipynb
+
+inner: ## Compare the model with inner neurons with three programs on a sample (CPU, 12 minutes).
+	$(DC) python -m bdh_sudoku.backtracking.inner
+
+inner-again: ## Train the chains with inner neurons again (GPU, about 40 minutes), then compare.
+	$(DC) python -m bdh_sudoku.backtracking.inner --train
+
+inner-small: ## Train each chain of a small model with three seeds (GPU, about 15 minutes).
+	$(DC) python -m bdh_sudoku.backtracking.inner --small
+
+inner-notebook: ## Run the notebook of the inner neurons and save its outputs.
+	$(DC) jupyter nbconvert --to notebook --execute --inplace \
+	  --ExecutePreprocessor.record_timing=False notebooks/inner.ipynb
 
 startup-tests: ## Do the startup tests.
 	$(DC) python -m bdh_sudoku.startup_tests

@@ -800,6 +800,65 @@ def test_the_script_writes_the_summary(tmp_path, monkeypatch):
         monkeypatch.setattr("sys.argv", ["shared", *wrong])
         with pytest.raises(SystemExit):
             shared.main()
+    assert "sample" not in summary
+
+    # With `--sample`, the comparison runs a random part of the problems of each set.
+    seen = {}
+    for name in ("compare_puzzles", "compare_mazes", "compare_formulas"):
+        real = getattr(shared, name)
+
+        def record(*given, name=name, real=real):
+            # The problems come after the kernels: `compare_puzzles` has two kernels.
+            seen.setdefault(name, []).append(given[2 if name == "compare_puzzles" else 1])
+            return real(*given)
+
+        monkeypatch.setattr(shared, name, record)
+    more = ["--sample", "0.4", "--summary-file", "sample.json"]
+    monkeypatch.setattr("sys.argv", ["shared", *arguments, *more])
+    shared.main()
+    part = json.loads((tmp_path / "sample.json").read_text())
+    assert part["sample"] == {
+        "share": 0.4,
+        "seed": shared.SAMPLE_SEED,
+        "puzzles": 20,
+        "mazes": [30, 30],
+        "formulas": [30, 30],
+    }
+    sudoku = part["sudoku"]
+    assert sudoku["puzzles"] == sudoku["solved"] == sudoku["same_as_alone"] == 8
+    assert sudoku["compared_guesses"] == sudoku["same_guesses"] == 5
+    for some in part["mazes"]["sets"]:
+        assert some["mazes"] == some["stopped"] == some["same_moves"] == 12
+    for some in part["formulas"]["sets"]:
+        assert some["formulas"] == some["stopped"] == some["same_guesses"] == 12
+    # The problems are those of the draw of `sample`, and each set has its own draw.
+    chosen = shared.sample(20, 0.4, 0)
+    assert len(seen["compare_puzzles"]) == 1 and len(chosen) == 8
+    assert np.array_equal(seen["compare_puzzles"][0], np.asarray(clues)[chosen])
+    grids = maze.random_mazes(30, 3, 4, maze.SEED)[shared.sample(30, 0.4, 1)]
+    assert np.array_equal(seen["compare_mazes"][0], np.stack([maze.fit(g, 4, 5) for g in grids]))
+    formulas = sat.random_formulas(30, 4, 6, 14, sat.SEED)
+    assert seen["compare_formulas"][0] == [formulas[one] for one in shared.sample(30, 0.4, 3)]
+    assert shared.sample(30, 0.4, 1).tolist() != shared.sample(30, 0.4, 2).tolist()
+    for wrong in (["--sample", "0"], ["--sample", "1.5"], ["--sample", "-0.1"]):
+        monkeypatch.setattr("sys.argv", ["shared", *wrong])
+        with pytest.raises(SystemExit):
+            shared.main()
+
+
+def test_a_random_sample_of_a_set():
+    assert shared.sample(7, None, 0).tolist() == list(range(7))
+    some = shared.sample(1000, 0.05, 3)
+    assert len(some) == len(set(some.tolist())) == 50
+    assert (np.diff(some) > 0).all() and 0 <= some[0] and some[-1] < 1000
+    # A draw is the same in each run, and each set has its own draw.
+    assert some.tolist() == shared.sample(1000, 0.05, 3).tolist()
+    assert some.tolist() != shared.sample(1000, 0.05, 4).tolist()
+    # A sample has one problem or more, and the share 1 gives each problem.
+    assert len(shared.sample(3, 0.05, 0)) == 1
+    assert shared.sample(9, 1, 0).tolist() == list(range(9))
+    # The sample is spread over the set: it is not the first problems.
+    assert some[-1] > 900 and some[0] < 100
 
 
 def test_the_texts_of_the_notebook(small, monkeypatch):
