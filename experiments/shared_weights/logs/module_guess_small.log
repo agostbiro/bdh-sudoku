@@ -1,0 +1,21 @@
+sudoku, small size, Chain(name='guess', inner=('counters', 'kinds', 'pick_pair', 'pick_open'), taught=('branch',), cost=0.001, steps=40000, method='shared', wide=('pick_pair', 'pick_open'), reach=None, tight=('pick_pair', 'pick_open')), {'searches': 2000, 'random': 200000, 'few': 100000, 'spare': 4}, {}
+seed 0: sudoku guess (shared): solved, 0 of 315483 examples wrong, 0 of 63059 test examples wrong, inner neurons in use: 16 of 16 pick_open, 16 of 16 pick_pair, 16 of 16 pair, 16 of 16 open, 32 of 32 two_up+three_up, 0 repair cycles, 279.7 s, 1 trainings
+    {'seed': 0, 'fits': True, 'wrong': 0}
+seed 1: sudoku guess (shared): not solved, the method failed: None of 8 trainings gave whole numbers that are right in each example., 937.2 s
+    {'seed': 1, 'fits': False, 'stopped': 'the search'}
+    {'seed': 1001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 3001, 'fits': False, 'stopped': 'the stage of kinds'}
+    {'seed': 4001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 5001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 6001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 7001, 'fits': False, 'stopped': 'the search'}
+seed 2: sudoku guess (shared): not solved, the method failed: None of 8 trainings gave whole numbers that are right in each example., 1542.3 s
+    {'seed': 2, 'fits': False, 'stopped': 'the stage of kinds'}
+    {'seed': 1002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2002, 'fits': False, 'stopped': 'the stage of kinds'}
+    {'seed': 3002, 'fits': False, 'stopped': 'the stage of kinds'}
+    {'seed': 4002, 'fits': False, 'stopped': 'the stage of kinds'}
+    {'seed': 5002, 'fits': False, 'stopped': 'the stage of kinds'}
+    {'seed': 6002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 7002, 'fits': False, 'stopped': 'the stage of kinds'}

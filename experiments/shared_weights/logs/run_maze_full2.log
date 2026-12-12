@@ -1,0 +1,28 @@
+{'size': 'full', 'kinds': '8,8', 'seed': '0', 'steps': '30000', 'harden': '4000', 'cost': '1e-3', 'ramp': '0.3', 'own': '1', 'show': '0'} | 16 by 16, 354098 examples, 50819 test examples
+  soft: 0 wrong, 123 s
+  stage 0: 0 wrong before the rounding, 304728 after, 142 s
+  stage 0: 0 wrong after more steps
+  stage 1: 0 wrong before the rounding, 0 after, 178 s
+  stage 2: 0 wrong before the rounding, 354003 after, 197 s
+  whole numbers: 354003 wrong of 354098, 50788 wrong of 50819 test examples | kinds in use: option 1, move 1
+{'size': 'full', 'kinds': '8,8', 'seed': '1', 'steps': '30000', 'harden': '4000', 'cost': '1e-3', 'ramp': '0.3', 'own': '1', 'show': '0'} | 16 by 16, 354524 examples, 50374 test examples
+  soft: 0 wrong, 140 s
+  stage 0: 0 wrong before the rounding, 0 after, 159 s
+  stage 1: 0 wrong before the rounding, 0 after, 177 s
+  stage 2: 0 wrong before the rounding, 0 after, 196 s
+  whole numbers: 0 wrong of 354524, 0 wrong of 50374 test examples | kinds in use: option 4, move 4
+{'size': 'full', 'kinds': '8,8', 'seed': '2', 'steps': '30000', 'harden': '4000', 'cost': '1e-3', 'ramp': '0.3', 'own': '1', 'show': '0'} | 16 by 16, 353668 examples, 50795 test examples
+  soft: 0 wrong, 140 s
+  stage 0: 0 wrong before the rounding, 51041 after, 159 s
+  stage 0: 0 wrong after more steps
+  stage 1: 0 wrong before the rounding, 0 after, 195 s
+  stage 2: 23929 wrong before the rounding, 62822 after, 214 s
+  whole numbers: 62822 wrong of 353668, 9717 wrong of 50795 test examples | kinds in use: option 3, move 1
+{'size': 'full', 'kinds': '8,8', 'seed': '3', 'steps': '30000', 'harden': '4000', 'cost': '1e-3', 'ramp': '0.3', 'own': '1', 'show': '0'} | 16 by 16, 354085 examples, 51150 test examples
+  soft: 0 wrong, 140 s
+  stage 0: 0 wrong before the rounding, 127722 after, 159 s
+  stage 0: 0 wrong after more steps
+  stage 1: 0 wrong before the rounding, 0 after, 195 s
+  stage 2: 0 wrong before the rounding, 0 after, 214 s
+  whole numbers: 0 wrong of 354085, 0 wrong of 51150 test examples | kinds in use: option 6, move 4
+exit 0

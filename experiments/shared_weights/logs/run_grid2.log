@@ -1,0 +1,17 @@
+{'sizes': '8,4,4,1', 'seed': '0', 'steps': '40000', 'harden'
+  soft: 129605 wrong, 60 s
+{'sizes': '8,4,4,1', 'seed': '1', 'steps': '40000', 'harden'
+  soft: 160 wrong, 60 s
+{'sizes': '8,4,4,2', 'seed': '0', 'steps': '40000', 'harden'
+  soft: 5549 wrong, 58 s
+{'sizes': '8,4,4,2', 'seed': '1', 'steps': '40000', 'harden'
+  soft: 247 wrong, 59 s
+{'sizes': '8,2,2,1', 'seed': '0', 'steps': '40000', 'harden'
+  soft: 73177 wrong, 59 s
+{'sizes': '8,2,2,1', 'seed': '1', 'steps': '40000', 'harden'
+  soft: 529 wrong, 58 s
+{'sizes': '4,1,1,1', 'seed': '0', 'steps': '40000', 'harden'
+  soft: 258022 wrong, 59 s
+{'sizes': '4,1,1,1', 'seed': '1', 'steps': '40000', 'harden'
+  soft: 197165 wrong, 58 s
+exit 0

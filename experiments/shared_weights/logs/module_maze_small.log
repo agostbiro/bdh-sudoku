@@ -1,0 +1,10 @@
+maze, small size, Chain(name='moves', inner=('option', 'move'), taught=('can_move', 'enters'), cost=0.001, steps=20000, method='shared', wide=('option', 'enters'), reach=1, tight=()), {'searches': 2000, 'random': 200000, 'few': 100000, 'spare': 4}, {}
+seed 0: maze moves (shared): not solved, the method failed: None of 8 trainings gave whole numbers that are right in each example., 1029.1 s
+    {'seed': 0, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 1000, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 2000, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 3000, 'fits': False, 'stopped': 'the stage of option'}
+    {'seed': 4000, 'fits': False, 'stopped': 'the stage of can_move, enters'}
+    {'seed': 5000, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 6000, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 7000, 'fits': False, 'stopped': 'the stage of move'}

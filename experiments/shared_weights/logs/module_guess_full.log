@@ -1,0 +1,10 @@
+sudoku, full size, Chain(name='guess', inner=('counters', 'kinds', 'pick_pair', 'pick_open'), taught=('branch',), cost=0.001, steps=40000, method='shared', wide=('pick_pair', 'pick_open'), reach=None, tight=('pick_pair', 'pick_open')), {'searches': 2000, 'random': 300000, 'few': 600000, 'spare': 4}, {}
+seed 0: sudoku guess (shared): not solved, the method failed: None of 8 trainings gave whole numbers that are right in each example., 2863.7 s
+    {'seed': 0, 'fits': False, 'stopped': 'the search'}
+    {'seed': 1000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 3000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 4000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 5000, 'fits': False, 'wrong': 0}
+    {'seed': 6000, 'fits': False, 'stopped': 'the stage of counters'}
+    {'seed': 7000, 'fits': False, 'stopped': 'the search'}
