@@ -1,0 +1,23 @@
+sudoku, small size, Chain(name='conflict', inner=('empty_cell', 'no_place'), taught=('sound',), cost=0.001, steps=10000, method='shared', wide=(), reach=None, tight=(), alike=(), rest=None, fade=None, small=None, late=(), tries=None, loose=(), options=(), sites='digits', plain=('empty_cell',)), {'searches': 2000, 'random': 200000, 'few': 100000, 'spare': 4}, {'excite': False, 'fold': True, 'rate': 0.003, 'steps': 30000, 'cost': 0.0001, 'again': 1000}
+seed 0: sudoku conflict (shared): solved, 0 of 315483 examples wrong, 0 of 63059 test examples wrong, inner neurons in use: 48 of 48 no_place, 16 of 16 empty_cell, 0 repair cycles, 144.6 s, 3 trainings
+    {'seed': 0, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 1000, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 2000, 'fits': True, 'wrong': 0}
+seed 1: sudoku conflict (shared): not solved, the method failed: None of 8 trainings gave whole numbers that are right in each example., 391.3 s
+    {'seed': 1, 'fits': True, 'wrong': 1760}
+    {'seed': 1001, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 2001, 'fits': True, 'wrong': 779}
+    {'seed': 3001, 'fits': True, 'wrong': 831}
+    {'seed': 4001, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 5001, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 6001, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 7001, 'fits': False, 'stopped': 'the stage of sound'}
+seed 2: sudoku conflict (shared): not solved, 1491 of 315469 examples wrong, 294 of 63109 test examples wrong, inner neurons in use: 48 of 48 no_place, 14 of 16 empty_cell, 0 repair cycles, 623.2 s, 8 trainings, the method failed: None of 8 trainings gave whole numbers that are right in each example.
+    {'seed': 2, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 1002, 'fits': True, 'wrong': 794}
+    {'seed': 2002, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 3002, 'fits': True, 'wrong': 1758}
+    {'seed': 4002, 'fits': True, 'wrong': 1440}
+    {'seed': 5002, 'fits': True, 'wrong': 1812}
+    {'seed': 6002, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 7002, 'fits': True, 'wrong': 1491}

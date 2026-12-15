@@ -1,0 +1,13 @@
+81 groups, 965874 examples, 263898 made states, 437548 states asked
+      step 0: 1229772 wrong, 965874 of them examples
+      step 4000: 962490 wrong, 701994 of them examples
+      step 8000: 962490 wrong, 701994 of them examples
+      step 12000: 962490 wrong, 701994 of them examples
+      step 16000: 218884 wrong, 90769 of them examples
+      step 20000: 62613 wrong, 59434 of them examples
+      step 24000: 83367 wrong, 70762 of them examples
+      step 28000: 3825 wrong, 2079 of them examples
+      step 32000: 2445 wrong, 1655 of them examples
+      step 36000: 2917 wrong, 2825 of them examples
+cost=1e-3,ramp=0.3,offset=1,show=2,train=4,soft=1 | seed 1: soft: 782 wrong, 185 s | end: 782 wrong
+exit 0
