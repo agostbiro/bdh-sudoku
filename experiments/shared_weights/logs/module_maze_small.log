@@ -1,0 +1,12 @@
+maze, small size, Chain(name='moves', inner=('option', 'move'), taught=('can_move', 'enters'), cost=0.001, steps=20000, method='shared', wide=('option', 'enters'), reach=1, tight=(), alike=(), rest=0.1, fade=None, small=Sizes(order=2, rows=3, columns=4, variables=5, clauses=8), late=(), tries=None), {'searches': 2000, 'random': 200000, 'few': 100000, 'spare': 4}, {}
+seed 0: maze moves (shared): solved, 0 of 209104 examples wrong, 0 of 41834 test examples wrong, inner neurons in use: 35 of 48 move, 41 of 48 option, 0 repair cycles, 308.8 s, 3 trainings
+    {'seed': 0, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 1000, 'fits': False, 'stopped': 'the stage of option'}
+    {'seed': 2000, 'fits': True, 'wrong': 0}
+seed 1: maze moves (shared): solved, 0 of 208973 examples wrong, 0 of 41895 test examples wrong, inner neurons in use: 35 of 48 move, 46 of 48 option, 0 repair cycles, 299.2 s, 3 trainings
+    {'seed': 1, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 1001, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 2001, 'fits': True, 'wrong': 0}
+seed 2: maze moves (shared): solved, 0 of 208941 examples wrong, 0 of 41804 test examples wrong, inner neurons in use: 35 of 48 move, 41 of 48 option, 0 repair cycles, 114.0 s, 2 trainings
+    {'seed': 2, 'fits': False, 'stopped': 'the stage of can_move, enters'}
+    {'seed': 1002, 'fits': True, 'wrong': 0}

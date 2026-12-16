@@ -1,0 +1,5 @@
+$ PYTHONPATH=../../src python model_run.py tables/small_rules puzzles=1000
+small size, 1000 puzzles, seed 0
+{"file": "seed0.npz", "puzzles": 1000, "stopped": 1000, "right": 1000, "same_answer": 1000, "same_run": 1000, "rounds": 96.28, "alone_rounds": 96.28, "guesses": 2.08, "alone_guesses": 2.08, "backs": 0.0, "alone_backs": 0.0}
+{"file": "seed1.npz", "puzzles": 1000, "stopped": 1000, "right": 1000, "same_answer": 1000, "same_run": 1000, "rounds": 96.28, "alone_rounds": 96.28, "guesses": 2.08, "alone_guesses": 2.08, "backs": 0.0, "alone_backs": 0.0}
+{"file": "seed2.npz", "puzzles": 1000, "stopped": 1000, "right": 1000, "same_answer": 1000, "same_run": 1000, "rounds": 96.28, "alone_rounds": 96.28, "guesses": 2.08, "alone_guesses": 2.08, "backs": 0.0, "alone_backs": 0.0}

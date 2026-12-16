@@ -1,0 +1,9 @@
+cost=1e-3,ramp=0.3 | seed 0: soft: 833 wrong, 59 s | end: 258022 wrong
+cost=1e-3,ramp=0.3 | seed 1: soft: 3 wrong, 58 s | end: 0 wrong
+cost=1e-3,ramp=0.3 | seed 2: soft: 451 wrong, 57 s | end: 317530 wrong
+cost=1e-3,ramp=0.3 | seed 3: soft: 84294 wrong, 58 s | end: 254129 wrong
+cost=1e-3,ramp=0.3,sizes=16-8-8-1 | seed 0: soft: 29469 wrong, 59 s | end: 183994 wrong
+cost=1e-3,ramp=0.3,sizes=16-8-8-1 | seed 1: soft: 40742 wrong, 58 s | end: 172104 wrong
+cost=1e-3,ramp=0.3,sizes=16-8-8-1 | seed 2: soft: 749 wrong, 58 s | end: 195464 wrong
+cost=1e-3,ramp=0.3,sizes=16-8-8-1 | seed 3: soft: 147 wrong, 103 s | end: 230968 wrong
+exit 0

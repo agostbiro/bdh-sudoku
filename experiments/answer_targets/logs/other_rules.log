@@ -1,0 +1,5 @@
+$ CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTHONPATH=../../src python other_rules.py 
+latin: {"answers": 576, "sets": 48, "cell": 16, "column": 16, "row": 16}
+boxes: {"answers": 288, "sets": 64, "cell": 16, "column": 16, "region": 16, "row": 16}
+jigsaw: {"answers": 96, "sets": 228, "cell": 16, "column": 16, "other": 164, "region": 16, "row": 16}
+diagonals: {"answers": 48, "sets": 112, "cell": 16, "column": 16, "other": 40, "region": 24, "row": 16}

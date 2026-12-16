@@ -1,0 +1,29 @@
+$ python -m bdh_sudoku.backtracking.inner --shared --train
+sudoku guess (shared): solved, 0 of 965874 examples wrong, 0 of 192566 test examples wrong, 0 of 192566 test examples of two states wrong, inner neurons in use: 81 of 81 pick_open, 81 of 81 pick_pair, 81 of 81 pair, 81 of 81 open, 162 of 162 two_up+three_up, 0 repair cycles, 471.7 s, 1 trainings
+    {'seed': 0, 'fits': True, 'wrong': 0}
+sudoku writes (shared): solved, 0 of 965874 examples wrong, 0 of 192566 test examples wrong, inner neurons in use: 2187 of 2187 hidden_row+hidden_column+hidden_box, 0 repair cycles, 1621.1 s, 1 trainings
+    {'seed': 0, 'fits': True, 'wrong': 0}
+sudoku conflict (shared): solved, 0 of 965874 examples wrong, 0 of 192566 test examples wrong, inner neurons in use: 324 of 324 empty_cell+no_place, 0 repair cycles, 100.3 s, 1 trainings
+    {'seed': 0, 'fits': True, 'wrong': 0}
+maze moves (shared): solved, 0 of 354792 examples wrong, 0 of 71173 test examples wrong, inner neurons in use: 768 of 1024 move, 993 of 1024 option, 0 repair cycles, 135.6 s, 2 trainings, trained with the sizes of a smaller model (309104 examples)
+    {'seed': 0, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 1000, 'fits': True, 'wrong': 0}
+sat values (shared): solved, 0 of 967814 examples wrong, 0 of 193770 test examples wrong, inner neurons in use: 50 of 50 free, 0 repair cycles, 47.6 s, 1 trainings
+    {'seed': 0, 'fits': True, 'wrong': 0}
+sat conflict (shared): solved, 0 of 967814 examples wrong, 0 of 193770 test examples wrong, inner neurons in use: 240 of 240 empty, 0 repair cycles, 28.0 s, 1 trainings, trained with the sizes of a smaller model (919935 examples)
+    {'seed': 0, 'fits': True, 'wrong': 0}
+65536 puzzles, 0 not solved, 0 not as the model for Sudoku alone, 221 s
+131072 puzzles, 0 not solved, 0 not as the model for Sudoku alone, 306 s
+191600 puzzles, 0 not solved, 0 not as the model for Sudoku alone, 382 s
+8 by 8, random walls: the same moves on 5000 of 5000 mazes.
+16 by 16, random walls: the same moves on 5000 of 5000 mazes.
+15 by 15, corridors: the same moves on 1000 of 1000 mazes.
+maze moves (shared): solved, 0 of 374952 examples wrong, 0 of 75392 test examples wrong, inner neurons in use: 2883 of 3844 move, 3783 of 3844 option, 0 repair cycles, 208.4 s, 2 trainings, trained with the sizes of a smaller model (309104 examples)
+    {'seed': 0, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 1000, 'fits': True, 'wrong': 0}
+31 by 31, corridors: the same moves on 100 of 100 mazes.
+10 variables, 3 literals: the same guesses on 5000 of 5000 formulas.
+20 variables, 3 literals: the same guesses on 2500 of 2500 formulas.
+30 variables, 3 literals: the same guesses on 500 of 500 formulas.
+50 variables, 3 literals: the same guesses on 100 of 100 formulas.
+12 variables, mixed: the same guesses on 5000 of 5000 formulas.
