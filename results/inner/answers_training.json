@@ -1,0 +1,478 @@
+{
+  "options": {
+    "searches": 2000,
+    "random": 300000,
+    "few": 600000,
+    "spare": 4,
+    "seed": 0,
+    "chains": {
+      "sudoku": [
+        "guess",
+        "writes",
+        "conflict"
+      ],
+      "maze": [
+        "moves"
+      ],
+      "sat": [
+        "values",
+        "conflict"
+      ]
+    }
+  },
+  "weights": {
+    "sudoku-3": {
+      "seconds": 2236,
+      "chains": [
+        {
+          "task": "sudoku",
+          "chain": "guess",
+          "inner": [
+            "counters",
+            "kinds",
+            "pick_pair",
+            "pick_open"
+          ],
+          "taught": [
+            "branch"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "source": "teacher",
+          "cost": 0.0001,
+          "steps": 40000,
+          "two_states": 965874,
+          "examples": 965874,
+          "joined": 1215,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "left": {
+            "at_once": 13,
+            "slowly": 6,
+            "back": 0,
+            "forced": 0,
+            "first": 15912,
+            "last": 19509
+          },
+          "in_use": {
+            "pick_open": 81,
+            "pick_pair": 81,
+            "pair": 81,
+            "open": 81,
+            "two_up+three_up": 162
+          },
+          "sites": 81,
+          "asked": 437548,
+          "made": 263898,
+          "tried": [
+            {
+              "seed": 0,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "two_up+three_up": 162,
+            "pair": 81,
+            "open": 81,
+            "pick_pair": 81,
+            "pick_open": 81
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 192566,
+          "test_wrong_examples": 0,
+          "test_two_states": 192566,
+          "test_two_states_wrong": 0,
+          "weights": {
+            "counters": 1620,
+            "kinds": 324,
+            "pick_pair": 3321,
+            "pick_open": 7326,
+            "branch": 5832
+          },
+          "seconds": 470.4
+        },
+        {
+          "task": "sudoku",
+          "chain": "writes",
+          "inner": [
+            "hidden"
+          ],
+          "taught": [
+            "writes"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "source": "answers",
+          "answers": {
+            "answers": 2000,
+            "distinct": 2000,
+            "pairs_apart": 10206,
+            "steps": 2511,
+            "causes": 324,
+            "sizes": [
+              9
+            ],
+            "known": true,
+            "states": 900000,
+            "check": {
+              "answers": 400,
+              "misfits": 0,
+              "states": 180000
+            }
+          },
+          "cost": 0.0001,
+          "steps": 30000,
+          "examples": 900000,
+          "joined": 6498,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "hidden_row+hidden_column+hidden_box": 2187
+          },
+          "sites": 9,
+          "tried": [
+            {
+              "seed": 0,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "hidden_row+hidden_column+hidden_box": 2187
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 180000,
+          "test_wrong_examples": 0,
+          "teacher_examples": 965874,
+          "teacher_wrong_examples": 0,
+          "teacher_test_examples": 192566,
+          "teacher_test_wrong_examples": 0,
+          "weights": {
+            "hidden": 19683,
+            "writes": 174960
+          },
+          "seconds": 1601.2
+        },
+        {
+          "task": "sudoku",
+          "chain": "conflict",
+          "inner": [
+            "empty_cell",
+            "no_place"
+          ],
+          "taught": [
+            "sound"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "source": "answers",
+          "answers": {
+            "answers": 2000,
+            "distinct": 2000,
+            "pairs_apart": 10206,
+            "steps": 2511,
+            "causes": 324,
+            "sizes": [
+              9
+            ],
+            "known": true,
+            "states": 900000,
+            "check": {
+              "answers": 400,
+              "misfits": 0,
+              "states": 180000
+            }
+          },
+          "cost": 0.0001,
+          "steps": 30000,
+          "examples": 900000,
+          "joined": 972,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "empty_cell+no_place": 324
+          },
+          "sites": 324,
+          "asked": 0,
+          "made": 3240,
+          "tried": [
+            {
+              "seed": 0,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "empty_cell+no_place": 324
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 180000,
+          "test_wrong_examples": 0,
+          "teacher_examples": 965874,
+          "teacher_wrong_examples": 0,
+          "teacher_test_examples": 192566,
+          "teacher_test_wrong_examples": 0,
+          "weights": {
+            "empty_cell": 810,
+            "no_place": 2430,
+            "sound": 325
+          },
+          "seconds": 85.6
+        }
+      ]
+    },
+    "maze-16x16": {
+      "seconds": 115,
+      "chains": [
+        {
+          "task": "maze",
+          "chain": "moves",
+          "inner": [
+            "option",
+            "move"
+          ],
+          "taught": [
+            "can_move",
+            "enters"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "source": "teacher",
+          "cost": 0.001,
+          "steps": 20000,
+          "small": {
+            "order": 2,
+            "rows": 3,
+            "columns": 4,
+            "variables": 5,
+            "clauses": 8
+          },
+          "small_examples": 309104,
+          "examples": 354792,
+          "joined": 243,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "move": 768,
+            "option": 993
+          },
+          "widened": 0,
+          "sites": 12,
+          "tried": [
+            {
+              "seed": 0,
+              "fits": false,
+              "stopped": "the stage of move"
+            },
+            {
+              "seed": 1000,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "option": 1024,
+            "move": 1024
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 71173,
+          "test_wrong_examples": 0,
+          "weights": {
+            "option": 4131,
+            "move": 993,
+            "can_move": 768,
+            "enters": 1472
+          },
+          "seconds": 91.6
+        }
+      ]
+    },
+    "sat-50x240": {
+      "seconds": 107,
+      "chains": [
+        {
+          "task": "sat",
+          "chain": "values",
+          "inner": [
+            "free"
+          ],
+          "taught": [
+            "force",
+            "pick"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "source": "teacher",
+          "cost": 0.0001,
+          "steps": 20000,
+          "examples": 967814,
+          "joined": 100,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "free": 50
+          },
+          "sites": 50,
+          "tried": [
+            {
+              "seed": 0,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "free": 50
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 193770,
+          "test_wrong_examples": 0,
+          "weights": {
+            "free": 150,
+            "force": 100,
+            "pick": 1275
+          },
+          "seconds": 33.4
+        },
+        {
+          "task": "sat",
+          "chain": "conflict",
+          "inner": [
+            "empty"
+          ],
+          "taught": [
+            "sound"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "source": "teacher",
+          "cost": 0.001,
+          "steps": 10000,
+          "small": {
+            "order": 2,
+            "rows": 3,
+            "columns": 4,
+            "variables": 5,
+            "clauses": 8
+          },
+          "small_examples": 919935,
+          "examples": 967814,
+          "joined": 16,
+          "rounds": [
+            0
+          ],
+          "folded": 1,
+          "loss": 0.0,
+          "in_use": {
+            "empty": 240
+          },
+          "widened": 0,
+          "sites": 8,
+          "tried": [
+            {
+              "seed": 0,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "empty": 240
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 193770,
+          "test_wrong_examples": 0,
+          "weights": {
+            "empty": 480,
+            "sound": 241
+          },
+          "seconds": 18.8
+        }
+      ]
+    },
+    "maze-31x31": {
+      "seconds": 263,
+      "chains": [
+        {
+          "task": "maze",
+          "chain": "moves",
+          "inner": [
+            "option",
+            "move"
+          ],
+          "taught": [
+            "can_move",
+            "enters"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "source": "teacher",
+          "cost": 0.001,
+          "steps": 20000,
+          "small": {
+            "order": 2,
+            "rows": 3,
+            "columns": 4,
+            "variables": 5,
+            "clauses": 8
+          },
+          "small_examples": 309104,
+          "examples": 374952,
+          "joined": 243,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "move": 2883,
+            "option": 3783
+          },
+          "widened": 0,
+          "sites": 12,
+          "tried": [
+            {
+              "seed": 0,
+              "fits": false,
+              "stopped": "the stage of move"
+            },
+            {
+              "seed": 1000,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "option": 3844,
+            "move": 3844
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 75392,
+          "test_wrong_examples": 0,
+          "weights": {
+            "option": 15906,
+            "move": 3783,
+            "can_move": 2883,
+            "enters": 5642
+          },
+          "seconds": 159.6
+        }
+      ]
+    }
+  }
+}
