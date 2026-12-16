@@ -1,0 +1,31 @@
+$ PYTHONPATH=../../src python conflict_look.py seed=0 training=2 inhibit=True per_weight=True
+sudoku conflict, small size, seed 0, training 2, spare 4, {'late': 0.3, 'excite': True, 'init': 1.0, 'rest': 0.0, 'units': 'outputs', 'again': 1000, 'stages': True, 'cycles': 0, 'give_up': 0.0, 'fade': 0.0, 'cost': 0.0001, 'steps': 30000, 'rate': 0.003, 'inhibit': True, 'per_weight': True}
+examples 315483: with a conflict 264162, with one cause 23550; causes: 16 cells, 12 units with 4 digits each
+  step 5000: wrong 20927 (no conflict 20813, a conflict 114, one cause 114); causes not found: none; detectors: 13 of 16 cells, 4 of 12 units
+  step 10000: wrong 5776 (no conflict 5766, a conflict 10, one cause 10); causes not found: none; detectors: 15 of 16 cells, 9 of 12 units
+  step 15000: wrong 2443 (no conflict 2284, a conflict 159, one cause 159); causes not found: none; detectors: 15 of 16 cells, 12 of 12 units
+  step 20000: wrong 6712 (no conflict 5228, a conflict 1484, one cause 1484); causes not found: none; detectors: 15 of 16 cells, 12 of 12 units
+  step 25000: wrong 6578 (no conflict 4113, a conflict 2465, one cause 2465); causes not found: none; detectors: 15 of 16 cells, 12 of 12 units
+  before the whole numbers: wrong 5925 (no conflict 4575, a conflict 1350, one cause 1350); causes not found: none; detectors: 15 of 16 cells, 12 of 12 units
+  the inner neurons then: the threshold weight of sound is 0.23, and 4 output weights are above 0.03 (their sum: 1.25)
+    empty_cell: 3 neurons with a threshold weight near -0.5: output weights -0.50 to -0.25, sums of the input weights above 0: 2.86 to 3.70
+    empty_cell: 4 neurons with a threshold weight near 0.0: output weights -0.17 to -0.06, sums of the input weights above 0: 0.11 to 1.39
+    empty_cell: 15 neurons with a threshold weight near 0.5: output weights -1.00 to -1.00, sums of the input weights above 0: 0.02 to 0.13
+    no_place: 48 neurons with a threshold weight near 0.5: output weights -1.00 to -1.00, sums of the input weights above 0: 0.03 to 0.18
+  before the stage of sound: the threshold weight of sound is 0.23, and 3 output weights are above 0.03 (their sum: 1.07)
+    empty_cell: 4 neurons with a threshold weight near -0.5: output weights -0.51 to -0.04, sums of the input weights above 0: 0.61 to 3.70
+    empty_cell: 1 neurons with a threshold weight near 0.0: output weights -0.17 to -0.17, sums of the input weights above 0: 1.23 to 1.23
+    empty_cell: 15 neurons with a threshold weight near 0.5: output weights -1.00 to -1.00, sums of the input weights above 0: 0.01 to 0.12
+    no_place: 48 neurons with a threshold weight near 0.5: output weights -1.00 to -1.00, sums of the input weights above 0: 0.04 to 0.20
+  the stage of sound: 51321 examples wrong after the rounding
+  the stage of empty_cell: 34079 examples wrong after the rounding
+  the stage of no_place: 81350 examples wrong after the rounding
+  before the stage of sound: the threshold weight of sound is 2.16, and 0 output weights are above 0.03 (their sum: 0.00)
+    empty_cell: 1 neurons with a threshold weight near -1.0: output weights -1.00 to -1.00, sums of the input weights above 0: 4.00 to 4.00
+    empty_cell: 1 neurons with a threshold weight near 0.0: output weights -1.00 to -1.00, sums of the input weights above 0: 0.00 to 0.00
+    empty_cell: 14 neurons with a threshold weight near 1.0: output weights -1.00 to -1.00, sums of the input weights above 0: 0.00 to 0.00
+    no_place: 4 neurons with a threshold weight near 0.0: output weights -1.00 to -1.00, sums of the input weights above 0: 0.00 to 0.00
+    no_place: 44 neurons with a threshold weight near 1.0: output weights -1.00 to -1.00, sums of the input weights above 0: 0.00 to 0.00
+  the stage of sound: 48773 examples wrong after the rounding
+result: {'rounds': [48773], 'joined': 184, 'in_use': {'no_place': 44, 'empty_cell': 15}}, 116 s
+the whole numbers: wrong 48773 (no conflict 40691, a conflict 8082, one cause 5321); causes not found: {'cells': 1, 'units with a digit': 6}

@@ -1,0 +1,28 @@
+sat, full size, Chain(name='conflict', inner=('empty',), taught=('sound',), cost=0.001, steps=10000, method='shared', wide=(), reach=None, tight=(), alike=(), rest=None, fade=None, small=None, late=(), tries=None, loose=(), options=(('excite', False), ('fold', True)), sites='one', plain=()), {'searches': 2000, 'random': 300000, 'few': 600000, 'spare': 4}, {}
+seed 0: sat conflict (shared): not solved, the method failed: None of 8 trainings gave whole numbers that are right in each example., 64.1 s
+    {'seed': 0, 'fits': False, 'stopped': 'the search'}
+    {'seed': 1000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 3000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 4000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 5000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 6000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 7000, 'fits': False, 'stopped': 'the search'}
+seed 1: sat conflict (shared): not solved, the method failed: None of 8 trainings gave whole numbers that are right in each example., 52.3 s
+    {'seed': 1, 'fits': False, 'stopped': 'the search'}
+    {'seed': 1001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 3001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 4001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 5001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 6001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 7001, 'fits': False, 'stopped': 'the search'}
+seed 2: sat conflict (shared): not solved, the method failed: None of 8 trainings gave whole numbers that are right in each example., 49.2 s
+    {'seed': 2, 'fits': False, 'stopped': 'the search'}
+    {'seed': 1002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 3002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 4002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 5002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 6002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 7002, 'fits': False, 'stopped': 'the search'}

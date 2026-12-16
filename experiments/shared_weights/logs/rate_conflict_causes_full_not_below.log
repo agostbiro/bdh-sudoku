@@ -1,0 +1,11 @@
+$ PYTHONPATH=../../src python rate.py chain=conflict size=full below=False seeds=0,1,2 trainings=2
+full size, Chain(name='conflict', inner=('empty_cell', 'no_place'), taught=('sound',), cost=0.0001, steps=30000, method='shared', wide=(), reach=None, tight=(), alike=(), rest=None, fade=None, small=None, late=(), tries=None, loose=(), options=(('rate', 0.003), ('again', 1000), ('inhibit', True), ('below', True)), sites='causes', plain=()), {'searches': 2000, 'random': 300000, 'few': 600000, 'spare': 4}, {'below': False}
+{"seed": 0, "training": 0, "solved": true, "fits": true, "wrong": 0, "stopped": null, "mistakes": null, "in_use": {"empty_cell+no_place": 324}, "left": null, "seconds": 133.5}
+{"seed": 0, "training": 1, "solved": true, "fits": true, "wrong": 0, "stopped": null, "mistakes": null, "in_use": {"empty_cell+no_place": 324}, "left": null, "seconds": 186.9}
+seed 0: 2 of 2 trainings solved the chain
+{"seed": 1, "training": 0, "solved": true, "fits": true, "wrong": 0, "stopped": null, "mistakes": null, "in_use": {"empty_cell+no_place": 324}, "left": null, "seconds": 85.3}
+{"seed": 1, "training": 1, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of empty_cell+no_place", "mistakes": 135218, "in_use": {}, "left": null, "seconds": 82.4}
+seed 1: 1 of 2 trainings solved the chain
+{"seed": 2, "training": 0, "solved": true, "fits": true, "wrong": 0, "stopped": null, "mistakes": null, "in_use": {"empty_cell+no_place": 324}, "left": null, "seconds": 85.5}
+{"seed": 2, "training": 1, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of sound", "mistakes": 117232, "in_use": {}, "left": null, "seconds": 73.9}
+seed 2: 1 of 2 trainings solved the chain
