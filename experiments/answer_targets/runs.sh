@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Run the trainings of the README, apart from the measurement of the layout (`layout.sh`).
+# Each group writes the logs of one part of the README. The runs of a group of the small
+# model go at the same time on the graphics card. A run of `writes` at 81 cells goes alone.
+#     ./runs.sh digits    # part 1: a digit as a site
+#     ./runs.sh causes    # part 2: the search for the causes, on the processor
+#     ./runs.sh small     # part 3: the causes as the sites, 16 cells
+#     ./runs.sh soft      # part 3: other weights of the soft examples, 16 cells
+#     ./runs.sh full      # part 3: the causes as the sites, 81 cells, and runs of the model
+#     ./runs.sh more      # part 3: more runs with the targets of the answer, 81 cells
+#     ./runs.sh writes    # part 4: the chain `writes`, 16 cells, after the group `small`
+#     ./runs.sh writes_full    # part 4: the chain `writes`, 81 cells, after the group `full`
+# A run that fails stops its group with an error: the last line says that a group is done
+# only if each of its runs ended with no error.
+# Do not change this file while a copy of it runs: bash reads it as it goes.
+set -eu
+cd "$(dirname "$0")"
+seeds="seeds=0,1,2"
+from="sites_from=answers"
+jobs=""
+# Start a run in the background, and keep its process id for `all_done`.
+start() {
+    "$@" &
+    jobs="$jobs $!"
+}
+# Wait for each run in the background. If one of them failed, stop with an error.
+all_done() {
+    failed=0
+    for job in $jobs; do
+        wait "$job" || failed=1
+    done
+    jobs=""
+    if [ "$failed" = 1 ]; then
+        echo "A run of the group failed: see its log." >&2
+        exit 1
+    fi
+}
+case ${1:-} in
+digits)
+    bare="chain.sites=digits chain.plain=empty_cell chain.cost=1e-4 chain.steps=30000"
+    bare="$bare rate=0.003 again=1000 inhibit=True per_weight=True $seeds"
+    rm -rf tables/small_soft0.1
+    start ./run.sh small_teacher labels=teacher $bare
+    start ./run.sh small_soft0.1 soft=0.1 save=tables/small_soft0.1 $bare
+    start ./run.sh small_soft1 soft=1 $bare
+    start ./run.sh small_soft0 soft=0 $bare
+    all_done
+    SCRIPT=look.py ./run.sh look_small_soft0.1 tables/small_soft0.1
+    ;;
+causes)
+    export CPU=1
+    start env SCRIPT=causes.py ./run.sh causes_small size=small \
+        counts=10,20,30,50,100,200,2000 $seeds roles=1
+    start env SCRIPT=causes.py ./run.sh causes_full size=full \
+        counts=50,100,150,200,500,2000 $seeds roles=1
+    start env SCRIPT=other_rules.py ./run.sh other_rules
+    all_done
+    ;;
+small)
+    rm -rf tables/small_causes tables/small_answers_cause_sites
+    start ./run.sh small_causes labels=causes $from $seeds save=tables/small_causes
+    start ./run.sh small_causes_no_searches labels=causes $from searches=0 $seeds
+    name=small_answers_cause_sites
+    start ./run.sh $name labels=answers $from soft=0.1 $seeds save=tables/$name
+    all_done
+    for name in small_causes small_answers_cause_sites; do
+        SCRIPT=look.py ./run.sh look_$name tables/$name
+    done
+    ;;
+soft)
+    for soft in 0 0.03 0.3 1; do
+        start ./run.sh small_answers_cause_sites_soft$soft labels=answers $from soft=$soft \
+            $seeds
+    done
+    all_done
+    ;;
+full)
+    all="size=full trainings=4 $seeds"
+    for name in full_causes_no_searches full_answers_cause_sites full_causes; do
+        case $name in
+        full_causes_no_searches) own="labels=causes searches=0" ;;
+        full_answers_cause_sites) own="labels=answers soft=0.1" ;;
+        full_causes) own="labels=causes" ;;
+        esac
+        rm -rf tables/$name
+        ./run.sh $name $all $own $from save=tables/$name
+        SCRIPT=model_run.py ./run.sh run_$name tables/$name size=full puzzles=1000
+        SCRIPT=look.py ./run.sh look_$name tables/$name size=full
+    done
+    ;;
+more)
+    all="size=full trainings=4 labels=answers $from"
+    ./run.sh full_answers_cause_sites_more $all seeds=3,4,5 soft=0.1
+    for soft in 0.03 0.3; do
+        start ./run.sh full_answers_cause_sites_soft$soft $all $seeds soft=$soft
+    done
+    all_done
+    ;;
+writes)
+    rm -rf tables/small_rules
+    SCRIPT=writes.py ./run.sh small_writes $seeds join=tables/small_causes save=tables/small_rules
+    SCRIPT=model_run.py ./run.sh run_small_rules tables/small_rules puzzles=1000
+    ;;
+writes_full)
+    rm -rf tables/full_rules
+    SCRIPT=writes.py ./run.sh full_writes size=full $seeds join=tables/full_causes \
+        save=tables/full_rules
+    SCRIPT=model_run.py ./run.sh run_full_rules tables/full_rules size=full puzzles=1000
+    # The same model with the tables of `conflict` of the run with no state of a search.
+    SCRIPT=model_run.py ./run.sh run_full_rules_no_searches tables/full_rules size=full \
+        puzzles=1000 join=tables/full_causes_no_searches
+    ;;
+*)
+    echo "A group is needed: digits, causes, small, soft, full, more, writes or writes_full." >&2
+    exit 2
+    ;;
+esac
+echo "the runs of the group ${1:-} are done"

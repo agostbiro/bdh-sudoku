@@ -1,0 +1,429 @@
+{
+  "options": {
+    "searches": 2000,
+    "random": 300000,
+    "few": 600000,
+    "spare": 4,
+    "seed": 2,
+    "chains": {
+      "sudoku": [
+        "guess",
+        "writes",
+        "conflict"
+      ],
+      "maze": [
+        "moves"
+      ],
+      "sat": [
+        "values",
+        "conflict"
+      ]
+    }
+  },
+  "weights": {
+    "sudoku-3": {
+      "seconds": 2382,
+      "chains": [
+        {
+          "task": "sudoku",
+          "chain": "guess",
+          "inner": [
+            "counters",
+            "kinds",
+            "pick_pair",
+            "pick_open"
+          ],
+          "taught": [
+            "branch"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "cost": 0.0001,
+          "steps": 40000,
+          "two_states": 965122,
+          "examples": 965122,
+          "joined": 1215,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "left": {
+            "at_once": 13,
+            "slowly": 6,
+            "back": 2,
+            "forced": 0,
+            "first": 12000,
+            "last": 29821
+          },
+          "in_use": {
+            "pick_open": 81,
+            "pick_pair": 81,
+            "pair": 81,
+            "open": 81,
+            "two_up+three_up": 162
+          },
+          "sites": 81,
+          "asked": 439543,
+          "made": 263898,
+          "tried": [
+            {
+              "seed": 2,
+              "fits": false,
+              "stopped": "the search"
+            },
+            {
+              "seed": 1002,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "two_up+three_up": 162,
+            "pair": 81,
+            "open": 81,
+            "pick_pair": 81,
+            "pick_open": 81
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 193355,
+          "test_wrong_examples": 0,
+          "test_two_states": 193355,
+          "test_two_states_wrong": 0,
+          "weights": {
+            "counters": 1620,
+            "kinds": 324,
+            "pick_pair": 3321,
+            "pick_open": 7671,
+            "branch": 5832
+          },
+          "seconds": 622.0
+        },
+        {
+          "task": "sudoku",
+          "chain": "writes",
+          "inner": [
+            "hidden"
+          ],
+          "taught": [
+            "writes"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "cost": 0.0001,
+          "steps": 30000,
+          "examples": 965122,
+          "joined": 6273,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "hidden_row+hidden_column+hidden_box": 2187
+          },
+          "sites": 9,
+          "tried": [
+            {
+              "seed": 2,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "hidden_row+hidden_column+hidden_box": 2187
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 193355,
+          "test_wrong_examples": 0,
+          "weights": {
+            "hidden": 19683,
+            "writes": 174960
+          },
+          "seconds": 1613.7
+        },
+        {
+          "task": "sudoku",
+          "chain": "conflict",
+          "inner": [
+            "empty_cell",
+            "no_place"
+          ],
+          "taught": [
+            "sound"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "cost": 0.0001,
+          "steps": 30000,
+          "examples": 965122,
+          "joined": 648,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "empty_cell+no_place": 324
+          },
+          "sites": 324,
+          "asked": 377438,
+          "made": 3240,
+          "tried": [
+            {
+              "seed": 2,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "empty_cell+no_place": 324
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 193355,
+          "test_wrong_examples": 0,
+          "weights": {
+            "empty_cell": 810,
+            "no_place": 2430,
+            "sound": 325
+          },
+          "seconds": 93.8
+        }
+      ]
+    },
+    "maze-16x16": {
+      "seconds": 78,
+      "chains": [
+        {
+          "task": "maze",
+          "chain": "moves",
+          "inner": [
+            "option",
+            "move"
+          ],
+          "taught": [
+            "can_move",
+            "enters"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "cost": 0.001,
+          "steps": 20000,
+          "small": {
+            "order": 2,
+            "rows": 3,
+            "columns": 4,
+            "variables": 5,
+            "clauses": 8
+          },
+          "small_examples": 308941,
+          "examples": 354465,
+          "joined": 291,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "move": 768,
+            "option": 993
+          },
+          "widened": 0,
+          "sites": 12,
+          "tried": [
+            {
+              "seed": 2,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "option": 1024,
+            "move": 1024
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 70633,
+          "test_wrong_examples": 0,
+          "weights": {
+            "option": 4131,
+            "move": 993,
+            "can_move": 768,
+            "enters": 1472
+          },
+          "seconds": 53.5
+        }
+      ]
+    },
+    "sat-50x240": {
+      "seconds": 144,
+      "chains": [
+        {
+          "task": "sat",
+          "chain": "values",
+          "inner": [
+            "free"
+          ],
+          "taught": [
+            "force",
+            "pick"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "cost": 0.0001,
+          "steps": 20000,
+          "examples": 967517,
+          "joined": 0,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "free": 50
+          },
+          "sites": 50,
+          "tried": [
+            {
+              "seed": 2,
+              "fits": false,
+              "stopped": "the stage of force, pick"
+            },
+            {
+              "seed": 1002,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "free": 50
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 193258,
+          "test_wrong_examples": 0,
+          "weights": {
+            "free": 150,
+            "force": 100,
+            "pick": 1275
+          },
+          "seconds": 72.1
+        },
+        {
+          "task": "sat",
+          "chain": "conflict",
+          "inner": [
+            "empty"
+          ],
+          "taught": [
+            "sound"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "cost": 0.001,
+          "steps": 10000,
+          "small": {
+            "order": 2,
+            "rows": 3,
+            "columns": 4,
+            "variables": 5,
+            "clauses": 8
+          },
+          "small_examples": 920155,
+          "examples": 967517,
+          "joined": 16,
+          "rounds": [
+            0
+          ],
+          "folded": 1,
+          "loss": 0.0,
+          "in_use": {
+            "empty": 240
+          },
+          "widened": 0,
+          "sites": 8,
+          "tried": [
+            {
+              "seed": 2,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "empty": 240
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 193258,
+          "test_wrong_examples": 0,
+          "weights": {
+            "empty": 480,
+            "sound": 241
+          },
+          "seconds": 20.8
+        }
+      ]
+    },
+    "maze-31x31": {
+      "seconds": 222,
+      "chains": [
+        {
+          "task": "maze",
+          "chain": "moves",
+          "inner": [
+            "option",
+            "move"
+          ],
+          "taught": [
+            "can_move",
+            "enters"
+          ],
+          "spare": 4,
+          "method": "shared",
+          "cost": 0.001,
+          "steps": 20000,
+          "small": {
+            "order": 2,
+            "rows": 3,
+            "columns": 4,
+            "variables": 5,
+            "clauses": 8
+          },
+          "small_examples": 308941,
+          "examples": 375844,
+          "joined": 291,
+          "rounds": [
+            0
+          ],
+          "loss": 0.0,
+          "in_use": {
+            "move": 2883,
+            "option": 3783
+          },
+          "widened": 0,
+          "sites": 12,
+          "tried": [
+            {
+              "seed": 2,
+              "fits": true,
+              "wrong": 0
+            }
+          ],
+          "places": {
+            "option": 3844,
+            "move": 3844
+          },
+          "exact": true,
+          "wrong_examples": 0,
+          "test_examples": 74849,
+          "test_wrong_examples": 0,
+          "weights": {
+            "option": 15906,
+            "move": 3783,
+            "can_move": 2883,
+            "enters": 5642
+          },
+          "seconds": 117.6
+        }
+      ]
+    }
+  }
+}
