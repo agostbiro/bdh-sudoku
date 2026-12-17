@@ -1,0 +1,8 @@
+$ PYTHONPATH=../../src python model_run.py tables/small_guess_pair
+small size, 2000 puzzles, seed 0
+{"file": "seed0.npz", "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 2000, "same_run": 2000, "rounds": 96.43, "alone_rounds": 96.43, "guesses": 2.09, "alone_guesses": 2.09, "backs": 0.0, "alone_backs": 0.0}
+{"file": "seed1.npz", "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 2000, "same_run": 2000, "rounds": 96.43, "alone_rounds": 96.43, "guesses": 2.09, "alone_guesses": 2.09, "backs": 0.0, "alone_backs": 0.0}
+{"file": "seed2.npz", "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 2000, "same_run": 2000, "rounds": 96.43, "alone_rounds": 96.43, "guesses": 2.09, "alone_guesses": 2.09, "backs": 0.0, "alone_backs": 0.0}
+{"file": "seed3.npz", "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 2000, "same_run": 2000, "rounds": 96.43, "alone_rounds": 96.43, "guesses": 2.09, "alone_guesses": 2.09, "backs": 0.0, "alone_backs": 0.0}
+{"file": "seed4.npz", "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 2000, "same_run": 2000, "rounds": 96.43, "alone_rounds": 96.43, "guesses": 2.09, "alone_guesses": 2.09, "backs": 0.0, "alone_backs": 0.0}
+{"file": "seed5.npz", "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 2000, "same_run": 2000, "rounds": 96.43, "alone_rounds": 96.43, "guesses": 2.09, "alone_guesses": 2.09, "backs": 0.0, "alone_backs": 0.0}
