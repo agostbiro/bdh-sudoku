@@ -1,0 +1,17 @@
+cost=1e-4,weigh=1,soft=1 | seed 0: soft: 72209 wrong, 68 s | end: 72209 wrong
+cost=1e-4,weigh=1,soft=1 | seed 1: soft: 0 wrong, 68 s | end: 0 wrong
+cost=1e-4,weigh=1,soft=1 | seed 2: soft: 0 wrong, 69 s | end: 0 wrong
+cost=1e-4,weigh=1,soft=1 | seed 3: soft: 230559 wrong, 65 s | end: 230559 wrong
+cost=3e-4,weigh=1,soft=1 | seed 0: soft: 242209 wrong, 63 s | end: 242209 wrong
+cost=3e-4,weigh=1,soft=1 | seed 1: soft: 258 wrong, 62 s | end: 258 wrong
+cost=3e-4,weigh=1,soft=1 | seed 2: soft: 244226 wrong, 61 s | end: 244226 wrong
+cost=3e-4,weigh=1,soft=1 | seed 3: soft: 258022 wrong, 62 s | end: 258022 wrong
+cost=1e-3,ramp=0.3,soft=1 | seed 0: soft: 833 wrong, 57 s | end: 833 wrong
+cost=1e-3,ramp=0.3,soft=1 | seed 1: soft: 3 wrong, 57 s | end: 3 wrong
+cost=1e-3,ramp=0.3,soft=1 | seed 2: soft: 451 wrong, 57 s | end: 451 wrong
+cost=1e-3,ramp=0.3,soft=1 | seed 3: soft: 84294 wrong, 56 s | end: 84294 wrong
+cost=3e-4,weigh=1,ramp=0.3,soft=1 | seed 0: soft: 11675 wrong, 56 s | end: 11675 wrong
+cost=3e-4,weigh=1,ramp=0.3,soft=1 | seed 1: soft: 314 wrong, 56 s | end: 314 wrong
+cost=3e-4,weigh=1,ramp=0.3,soft=1 | seed 2: soft: 15718 wrong, 56 s | end: 15718 wrong
+cost=3e-4,weigh=1,ramp=0.3,soft=1 | seed 3: soft: 79052 wrong, 57 s | end: 79052 wrong
+exit 0

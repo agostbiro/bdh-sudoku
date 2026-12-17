@@ -1,0 +1,13 @@
+sat values (shared): solved, 0 of 967517 examples wrong, 0 of 193258 test examples wrong, inner neurons in use: 50 of 50 free, 0 repair cycles, 86.5 s, 2 trainings
+    {'seed': 2, 'fits': False, 'stopped': 'the stage of force, pick'}
+    {'seed': 1002, 'fits': True, 'wrong': 0}
+sat conflict (shared): not solved, the method failed: None of 8 trainings gave whole numbers that are right in each example., 178.5 s
+    {'seed': 2, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 1002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2002, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 3002, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 4002, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 5002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 6002, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 7002, 'fits': False, 'stopped': 'the search'}
+A chain is not solved: no weights for the model.

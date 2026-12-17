@@ -90,6 +90,9 @@ ROUNDS = 4_000_000
 # The number of Sudoku puzzles of the script whose guesses are compared with the program.
 EVENTS = 2_000
 
+# The seed of the draw of a random sample of the problems of the comparison (`--sample`).
+SAMPLE_SEED = 0
+
 # The names of the tasks. The groups of the task `maze` have names such as `maze.wall`.
 TASKS = ("sudoku", "maze", "sat")
 
@@ -410,12 +413,22 @@ def sizes(model):
     """Return the `Sizes` of a model of `build`.
 
     The groups have the sizes, but not the rows of the maze: a group has one neuron for each
-    cell. The weights have them. An `option` neuron of the first cell has an edge from the
-    `free` neuron of the cell below it, and the number of this cell is the number of columns.
+    cell. The weights have them. An `option` neuron of the first cell has an edge with a
+    positive weight from the `free` neuron of the cell below it, and the number of this cell
+    is the number of columns. An edge with a negative weight does not count: weights that a
+    training found can have such edges from other cells (`trained.py`).
+
+    A model can carry its sizes in a field `sizes` (`inner.Sized`). Then they come from this
+    field: the `option` neurons of a training with inner neurons have no fixed cell, and their
+    weights do not show the grid.
     """
+    known = getattr(model, "sizes", None)
+    if isinstance(known, Sizes):
+        return known
     groups = model.groups
     free, option = groups["maze.free"], groups["maze.option"]
-    sources = model.gx_source[model.gx_target == option[0, maze.DIRECTIONS.index((1, 0))]]
+    down = model.gx_target == option[0, maze.DIRECTIONS.index((1, 0))]
+    sources = model.gx_source[down & (model.gx_weight > 0)]
     below = np.flatnonzero(np.isin(free, sources))
     columns = int(below[0]) if len(below) else len(free)
     return Sizes(
@@ -697,39 +710,84 @@ def _facts(model):
     return facts | {"gs_synapses": len(model.gs_value)}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+class WrongArgument(ValueError):
+    """An argument of the script has a value that the script cannot use."""
+
+
+def parser(description, summary_file):
+    """Return the parser of the arguments of the comparison of `compare`."""
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--puzzles", type=int, help="Use only the first puzzles of train.csv.")
     parser.add_argument("--mazes", type=int, help="Use at most this number of mazes in a set.")
     help_text = "Use at most this number of formulas in a set."
     parser.add_argument("--formulas", type=int, help=help_text)
     help_text = f"Compare the guesses of this number of puzzles with the program ({EVENTS})."
     parser.add_argument("--events", type=int, default=EVENTS, help=help_text)
-    parser.add_argument("--summary-file", default=SUMMARY_FILE)
-    arguments = parser.parse_args()
+    help_text = "Use a random sample: this share of the problems of each set, above 0 to 1."
+    parser.add_argument("--sample", type=float, help=help_text)
+    parser.add_argument("--summary-file", default=summary_file)
+    return parser
+
+
+def sample(count, share, number):
+    """Return the numbers of the problems of a random sample of a set of `count` problems, in
+    rising order. The sample has the share `share` of the set, and one problem or more. With
+    None as the share, it has each problem. `number` is the number of the set in the
+    comparison: each set has its own draw, and a draw is the same in each run."""
+    if share is None:
+        return np.arange(count)
+    rng = np.random.default_rng([SAMPLE_SEED, number])
+    return np.sort(rng.choice(count, size=max(1, round(share * count)), replace=False))
+
+
+def compare(arguments, model_of=None, rounds=None):
+    """Run the comparison of the script and return its summary.
+
+    `arguments` has the arguments of `parser`. A wrong number is a `WrongArgument`. `model_of`
+    builds a model from the sizes of `build`. Without it, the model is the one of `build`. A
+    second module can thus run the same comparison with other weights.
+
+    `rounds` is a limit of rounds for the run of a maze or of a formula. A run that the limit
+    ends counts as a run that did not stop. With None, these runs have no limit: the model of
+    `build` stops by itself. A run of a Sudoku puzzle has the limit `ROUNDS` in each case.
+
+    With `--sample`, the comparison runs a random sample of the problems: this share of the
+    puzzles, and this share of the mazes and of the formulas of each set (`sample`). The
+    guesses of the first `--events` puzzles of the sample are compared with the program. The
+    summary then has the part `sample`: the share, the seed of the draw, and the number of
+    problems of each set before the draw.
+    """
     for name in ("puzzles", "mazes", "formulas"):
         if getattr(arguments, name) is not None and getattr(arguments, name) < 1:
-            parser.error(f"--{name} must be 1 or more.")
+            raise WrongArgument(f"--{name} must be 1 or more.")
     if arguments.events < 0:
-        parser.error("--events must be 0 or more.")
-
+        raise WrongArgument("--events must be 0 or more.")
+    share = getattr(arguments, "sample", None)
+    if share is not None and not 0 < share <= 1:
+        raise WrongArgument("--sample must be above 0, and 1 at most.")
+    model_of = build if model_of is None else model_of
     models = {}
 
     def model_for(**changes):
         """Return the kernel of the model with the sizes of `BASE` and these changes."""
         key = tuple((BASE | changes).values())
         if key not in models:
-            models[key] = FastKernel(build(**(BASE | changes)))
+            models[key] = FastKernel(model_of(**(BASE | changes)))
         return models[key]
 
-    base = model_for()
-    summary = {"base": _facts(base.model)}
-
-    # The Sudoku puzzles of train.csv. The script does not read test.csv.
+    # The Sudoku puzzles of train.csv. The script does not read test.csv. The check of the
+    # number comes before the model: `model_of` can need much time.
     puzzles = load_train(REPO_DIR / "data" / "train.csv")
     count = len(puzzles.clues) if arguments.puzzles is None else arguments.puzzles
     if not 1 <= count <= len(puzzles.clues):
-        parser.error(f"--puzzles must be from 1 to {len(puzzles.clues)}.")
+        raise WrongArgument(f"--puzzles must be from 1 to {len(puzzles.clues)}.")
+    base = model_for()
+    summary = {"base": _facts(base.model)}
+    whole = {"share": share, "seed": SAMPLE_SEED, "puzzles": count, "mazes": [], "formulas": []}
+    if share is not None:
+        summary["sample"] = whole
+    chosen = sample(count, share, 0)
+    count = len(chosen)
     start_time = time.monotonic()
     alone = FastKernel(circuit.build())
     counts = {name: 0 for name in ("puzzles", "stopped", "solved", "same_as_alone")}
@@ -739,7 +797,8 @@ def main():
     for start in range(0, count, 65536):
         stop = min(count, start + 65536)
         events = max(0, min(arguments.events, stop) - start)
-        clues, answers = puzzles.clues[start:stop], puzzles.solutions[start:stop]
+        some = chosen[start:stop]
+        clues, answers = puzzles.clues[some], puzzles.solutions[some]
         part = compare_puzzles(base, alone, clues, answers, events, ROUNDS)
         for name in counts:
             counts[name] += part[name]
@@ -758,16 +817,17 @@ def main():
     summary["sudoku"] = {"rounds_limit": ROUNDS} | counts | means | largest | seconds
 
     summary["mazes"] = {"seed": maze.SEED, "sets": []}
-    for kind, rows, columns, count in maze.SETS:
+    for number, (kind, rows, columns, count) in enumerate(maze.SETS):
         count = count if arguments.mazes is None else min(count, arguments.mazes)
+        whole["mazes"].append(count)
         start_time = time.monotonic()
         fits = rows <= BASE["rows"] and columns <= BASE["columns"]
         fast = base if fits else model_for(rows=rows, columns=columns)
         size = sizes(fast.model)
         make = maze.corridor_mazes if kind == "corridors" else maze.random_mazes
-        grids = make(count, rows, columns, maze.SEED)
+        grids = make(count, rows, columns, maze.SEED)[sample(count, share, 1 + number)]
         grids = np.stack([maze.fit(grid, size.rows, size.columns) for grid in grids])
-        counts = compare_mazes(fast, grids)
+        counts = compare_mazes(fast, grids, rounds)
         facts = {"kind": kind, "maze_rows": rows, "maze_columns": columns} | _facts(fast.model)
         seconds = {"seconds": round(time.monotonic() - start_time)}
         summary["mazes"]["sets"].append(facts | counts | seconds)
@@ -778,8 +838,9 @@ def main():
         )
 
     summary["formulas"] = {"seed": sat.SEED, "sets": []}
-    for kind, variables, least, most, count in sat.SETS:
+    for number, (kind, variables, least, most, count) in enumerate(sat.SETS):
         count = count if arguments.formulas is None else min(count, arguments.formulas)
+        whole["formulas"].append(count)
         start_time = time.monotonic()
         fits = variables <= BASE["variables"] and most <= BASE["clauses"]
         fast = base if fits else model_for(variables=variables, clauses=most)
@@ -787,7 +848,9 @@ def main():
             formulas = sat.mixed_formulas(count, variables, least, most, sat.SEED)
         else:
             formulas = sat.random_formulas(count, variables, least, most, sat.SEED)
-        counts = compare_formulas(fast, formulas)
+        some = sample(count, share, 1 + len(maze.SETS) + number)
+        formulas = [formulas[one] for one in some]
+        counts = compare_formulas(fast, formulas, rounds)
         facts = {"kind": kind, "formula_variables": variables, "least": least, "most": most}
         facts |= _facts(fast.model)
         seconds = {"seconds": round(time.monotonic() - start_time)}
@@ -797,7 +860,16 @@ def main():
             f"{counts['formulas']} formulas.",
             flush=True,
         )
+    return summary
 
+
+def main():
+    arguments_parser = parser(__doc__.split("\n")[0], SUMMARY_FILE)
+    arguments = arguments_parser.parse_args()
+    try:
+        summary = compare(arguments)
+    except WrongArgument as error:
+        arguments_parser.error(str(error))
     summary_file = REPO_DIR / arguments.summary_file
     summary_file.parent.mkdir(parents=True, exist_ok=True)
     summary_file.write_text(json.dumps(summary, indent=2) + "\n")
