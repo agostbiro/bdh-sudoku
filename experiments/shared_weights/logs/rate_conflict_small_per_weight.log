@@ -1,0 +1,23 @@
+$ PYTHONPATH=../../src python rate.py chain=conflict chain.sites=digits chain.plain=empty_cell chain.cost=1e-4 chain.steps=30000 rate=0.003 again=1000 excite=False fold=True per_weight=True seeds=0,1,2
+small size, Chain(name='conflict', inner=('empty_cell', 'no_place'), taught=('sound',), cost=0.0001, steps=30000, method='shared', wide=(), reach=None, tight=(), alike=(), rest=None, fade=None, small=None, late=(), tries=None, loose=(), options=(), sites='digits', plain=('empty_cell',)), {'searches': 2000, 'random': 200000, 'few': 100000, 'spare': 4}, {'rate': 0.003, 'again': 1000, 'excite': False, 'fold': True, 'per_weight': True}
+{"seed": 0, "training": 0, "solved": false, "fits": true, "wrong": 3181, "stopped": null, "mistakes": null, "in_use": {"no_place": 36, "empty_cell": 15}, "left": null, "seconds": 162.6}
+{"seed": 0, "training": 1, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of sound", "mistakes": 51321, "in_use": {}, "left": null, "seconds": 120.4}
+{"seed": 0, "training": 2, "solved": false, "fits": true, "wrong": 4843, "stopped": null, "mistakes": null, "in_use": {"no_place": 28, "empty_cell": 16}, "left": null, "seconds": 119.8}
+{"seed": 0, "training": 3, "solved": false, "fits": true, "wrong": 11890, "stopped": null, "mistakes": null, "in_use": {"no_place": 20, "empty_cell": 16}, "left": null, "seconds": 134.1}
+{"seed": 0, "training": 4, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of sound", "mistakes": 51321, "in_use": {}, "left": null, "seconds": 128.7}
+{"seed": 0, "training": 5, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of sound", "mistakes": 79368, "in_use": {}, "left": null, "seconds": 187.1}
+seed 0: 0 of 6 trainings solved the chain
+{"seed": 1, "training": 0, "solved": false, "fits": true, "wrong": 4710, "stopped": null, "mistakes": null, "in_use": {"no_place": 32, "empty_cell": 15}, "left": null, "seconds": 160.7}
+{"seed": 1, "training": 1, "solved": false, "fits": true, "wrong": 5070, "stopped": null, "mistakes": null, "in_use": {"no_place": 28, "empty_cell": 16}, "left": null, "seconds": 135.3}
+{"seed": 1, "training": 2, "solved": false, "fits": true, "wrong": 8852, "stopped": null, "mistakes": null, "in_use": {"no_place": 20, "empty_cell": 16}, "left": null, "seconds": 90.9}
+{"seed": 1, "training": 3, "solved": false, "fits": true, "wrong": 807, "stopped": null, "mistakes": null, "in_use": {"no_place": 44, "empty_cell": 16}, "left": null, "seconds": 142.6}
+{"seed": 1, "training": 4, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of sound", "mistakes": 67025, "in_use": {}, "left": null, "seconds": 152.4}
+{"seed": 1, "training": 5, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of sound", "mistakes": 51486, "in_use": {}, "left": null, "seconds": 95.8}
+seed 1: 0 of 6 trainings solved the chain
+{"seed": 2, "training": 0, "solved": false, "fits": true, "wrong": 7132, "stopped": null, "mistakes": null, "in_use": {"no_place": 24, "empty_cell": 16}, "left": null, "seconds": 93.8}
+{"seed": 2, "training": 1, "solved": false, "fits": true, "wrong": 6875, "stopped": null, "mistakes": null, "in_use": {"no_place": 28, "empty_cell": 15}, "left": null, "seconds": 109.8}
+{"seed": 2, "training": 2, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of sound", "mistakes": 51303, "in_use": {}, "left": null, "seconds": 72.9}
+{"seed": 2, "training": 3, "solved": false, "fits": true, "wrong": 2359, "stopped": null, "mistakes": null, "in_use": {"no_place": 40, "empty_cell": 15}, "left": null, "seconds": 99.5}
+{"seed": 2, "training": 4, "solved": false, "fits": true, "wrong": 8255, "stopped": null, "mistakes": null, "in_use": {"no_place": 24, "empty_cell": 15}, "left": null, "seconds": 110.1}
+{"seed": 2, "training": 5, "solved": false, "fits": true, "wrong": 19424, "stopped": null, "mistakes": null, "in_use": {"no_place": 16, "empty_cell": 14}, "left": null, "seconds": 88.6}
+seed 2: 0 of 6 trainings solved the chain

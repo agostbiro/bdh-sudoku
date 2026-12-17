@@ -1,0 +1,11 @@
+sat values (shared): solved, 0 of 967517 examples wrong, 0 of 193258 test examples wrong, inner neurons in use: 50 of 50 free, 0 repair cycles, 82.2 s, 2 trainings
+    {'seed': 2, 'fits': False, 'stopped': 'the stage of force, pick'}
+    {'seed': 1002, 'fits': True, 'wrong': 0}
+sat conflict (shared): solved, 0 of 967517 examples wrong, 0 of 193258 test examples wrong, inner neurons in use: 240 of 240 empty, 0 repair cycles, 31.7 s, 1 trainings
+    {'seed': 2, 'fits': True, 'wrong': 0}
+10 variables, 3 literals: {'formulas': 2000, 'solvable': 1488, 'stopped': 2000, 'same_answer': 2000, 'satisfied': 1488, 'same_guesses': 2000, 'rounds_mean': 1472.8995, 'rounds_max': 2056, 'guesses_max': 56, 'backs_max': 16, 'max_sigma': 60, 'x_active': 0.01600965566635283, 'y_active': 0.0024859707688998506}
+20 variables, 3 literals: {'formulas': 2000, 'solvable': 1291, 'stopped': 2000, 'same_answer': 2000, 'satisfied': 1291, 'same_guesses': 2000, 'rounds_mean': 2846.9855, 'rounds_max': 5959, 'guesses_max': 92, 'backs_max': 86, 'max_sigma': 168, 'x_active': 0.013283739178639871, 'y_active': 0.0023077367077214807}
+30 variables, 3 literals: {'formulas': 2000, 'solvable': 1324, 'stopped': 2000, 'same_answer': 2000, 'satisfied': 1324, 'same_guesses': 2000, 'rounds_mean': 5169.655, 'rounds_max': 21786, 'guesses_max': 347, 'backs_max': 347, 'max_sigma': 628, 'x_active': 0.015965151007190884, 'y_active': 0.0028896816445135834}
+50 variables, 3 literals: {'formulas': 2000, 'solvable': 1358, 'stopped': 2000, 'same_answer': 2000, 'satisfied': 1358, 'same_guesses': 2000, 'rounds_mean': 20593.3005, 'rounds_max': 243843, 'guesses_max': 3758, 'backs_max': 3744, 'max_sigma': 6794, 'x_active': 0.02329118278502195, 'y_active': 0.004286832127347967}
+12 variables, mixed: {'formulas': 2000, 'solvable': 1376, 'stopped': 2000, 'same_answer': 2000, 'satisfied': 1376, 'same_guesses': 2000, 'rounds_mean': 823.306, 'rounds_max': 5957, 'guesses_max': 223, 'backs_max': 223, 'max_sigma': 112, 'x_active': 0.019767253738993188, 'y_active': 0.0027503484599284912}
+561 s

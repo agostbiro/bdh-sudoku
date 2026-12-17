@@ -1,0 +1,9 @@
+sizes 8,4,4,1 seed 0: soft: 122094 wrong, 59 s | whole numbers: 258630 wrong | in use: counters 2, pair kinds 2, open kinds 1
+sizes 8,4,4,1 seed 1: soft: 850 wrong, 59 s | whole numbers: 36817 wrong | in use: counters 2, pair kinds 1, open kinds 0
+sizes 8,4,4,1 seed 2: soft: 129037 wrong, 59 s | whole numbers: 221150 wrong | in use: counters 2, pair kinds 3, open kinds 1
+sizes 8,4,4,1 seed 3: soft: 99893 wrong, 58 s | whole numbers: 231235 wrong | in use: counters 2, pair kinds 3, open kinds 0
+sizes 4,2,2,1 seed 0: soft: 76806 wrong, 59 s | whole numbers: 205198 wrong | in use: counters 2, pair kinds 2, open kinds 1
+sizes 4,2,2,1 seed 1: soft: 186465 wrong, 66 s | whole numbers: 246992 wrong | in use: counters 4, pair kinds 2, open kinds 1
+sizes 4,2,2,1 seed 2: soft: 190973 wrong, 67 s | whole numbers: 243328 wrong | in use: counters 3, pair kinds 1, open kinds 1
+sizes 4,2,2,1 seed 3: soft: 233732 wrong, 67 s | whole numbers: 230875 wrong | in use: counters 4, pair kinds 1, open kinds 1
+exit 0
