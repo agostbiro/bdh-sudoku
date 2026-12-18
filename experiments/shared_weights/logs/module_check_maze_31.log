@@ -1,0 +1,8 @@
+maze moves (shared): solved, 0 of 374952 examples wrong, 0 of 75392 test examples wrong, inner neurons in use: 2883 of 3844 move, 3783 of 3844 option, 0 repair cycles, 335.8 s, 2 trainings, trained with the sizes of a smaller model (309104 examples)
+    {'seed': 0, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 1000, 'fits': True, 'wrong': 0}
+8 by 8, random walls: {'mazes': 500, 'way_out': 412, 'stopped': 500, 'same_answer': 500, 'same_moves': 500, 'rounds_mean': 2254.5, 'rounds_max': 3008, 'moves_max': 62, 'backs_max': 48, 'max_sigma': 9, 'x_active': 0.010520242969638384, 'y_active': 0.00031063730896122054}
+16 by 16, random walls: {'mazes': 500, 'way_out': 394, 'stopped': 500, 'same_answer': 500, 'same_moves': 500, 'rounds_mean': 3215.842, 'rounds_max': 6330, 'moves_max': 249, 'backs_max': 192, 'max_sigma': 16, 'x_active': 0.027189438433559542, 'y_active': 0.0024059848242655377}
+15 by 15, corridors: {'mazes': 500, 'way_out': 500, 'stopped': 500, 'same_answer': 500, 'same_moves': 500, 'rounds_mean': 2820.472, 'rounds_max': 3701, 'moves_max': 96, 'backs_max': 64, 'max_sigma': 8, 'x_active': 0.023544956077146947, 'y_active': 0.0009943389781051273}
+31 by 31, corridors: {'mazes': 500, 'way_out': 500, 'stopped': 500, 'same_answer': 500, 'same_moves': 500, 'rounds_mean': 6334.224, 'rounds_max': 10697, 'moves_max': 446, 'backs_max': 358, 'max_sigma': 18, 'x_active': 0.055006139619996355, 'y_active': 0.009272969808877736}
+586 s

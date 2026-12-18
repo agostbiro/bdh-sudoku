@@ -1,0 +1,46 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python searches.py logs=group_hear,group_read,group_cell,train_hear,train_read,train_cell learned=train_full,train_more seed=2 skip=1000:20000,1001:20000 workers=40
+logs group_hear,group_read,group_cell,train_hear,train_read,train_cell,train_full,train_more, 19450 puzzles, 550 left out, seed 2
+{"rule": "present", "check": {"puzzles": 19450, "guesses": 1101476, "backs": 1048234, "solved": 19450, "capped": 0}}
+{"rule": "hand", "check": {"puzzles": 19450, "guesses": 604051, "backs": 554016, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_hear", "seed": 0, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 293545, "backs": 257477, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_hear", "seed": 1, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 286820, "backs": 250335, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_hear", "seed": 2, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 270461, "backs": 234346, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_hear", "seed": 3, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 297746, "backs": 261641, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_hear", "seed": 4, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 278604, "backs": 242790, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_hear", "seed": 5, "turn": 2, "sends": 16, "marks": 47, "levels": 15, "check": {"puzzles": 19450, "guesses": 301619, "backs": 265348, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_read", "seed": 0, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 495204, "backs": 446936, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_read", "seed": 1, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 507540, "backs": 459023, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_read", "seed": 2, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 519203, "backs": 470829, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_read", "seed": 3, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 513497, "backs": 464900, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_read", "seed": 4, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 525641, "backs": 477667, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_read", "seed": 5, "turn": 2, "sends": 0, "marks": 47, "levels": 15, "check": {"puzzles": 19450, "guesses": 497499, "backs": 449166, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_cell", "seed": 0, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 526403, "backs": 478638, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_cell", "seed": 1, "turn": 2, "sends": 0, "marks": 47, "levels": 15, "check": {"puzzles": 19450, "guesses": 565141, "backs": 517551, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_cell", "seed": 2, "turn": 2, "sends": 0, "marks": 47, "levels": 15, "check": {"puzzles": 19450, "guesses": 547969, "backs": 500785, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_cell", "seed": 3, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 569172, "backs": 521595, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_cell", "seed": 4, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 554816, "backs": 507217, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "group_cell", "seed": 5, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 557227, "backs": 509057, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_hear", "seed": 0, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 327806, "backs": 291778, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_hear", "seed": 1, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 314949, "backs": 278145, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_hear", "seed": 2, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 303025, "backs": 265367, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_hear", "seed": 3, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 312842, "backs": 276083, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_hear", "seed": 4, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 288225, "backs": 251648, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_hear", "seed": 5, "turn": 2, "sends": 16, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 310330, "backs": 273092, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_read", "seed": 0, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 619968, "backs": 572735, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_read", "seed": 1, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 611981, "backs": 564563, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_read", "seed": 2, "turn": 2, "sends": 0, "marks": 47, "levels": 15, "check": {"puzzles": 19450, "guesses": 619207, "backs": 570984, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_read", "seed": 3, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 617932, "backs": 569772, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_read", "seed": 4, "turn": 2, "sends": 0, "marks": 46, "levels": 15, "check": {"puzzles": 19450, "guesses": 618555, "backs": 571341, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_read", "seed": 5, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 614028, "backs": 566860, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_cell", "seed": 0, "turn": 2, "sends": 0, "marks": 46, "levels": 15, "check": {"puzzles": 19450, "guesses": 721227, "backs": 674249, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_cell", "seed": 1, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 696969, "backs": 649062, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_cell", "seed": 2, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 720471, "backs": 673024, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_cell", "seed": 3, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 698014, "backs": 650971, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_cell", "seed": 4, "turn": 2, "sends": 0, "marks": 47, "levels": 15, "check": {"puzzles": 19450, "guesses": 707566, "backs": 659993, "solved": 19450, "capped": 0}}
+{"rule": "turn", "log": "train_cell", "seed": 5, "turn": 2, "sends": 0, "marks": 48, "levels": 15, "check": {"puzzles": 19450, "guesses": 715544, "backs": 668082, "solved": 19450, "capped": 0}}
+{"rule": "learned", "log": "train_full", "seed": 0, "turn": 2, "marks": 23, "levels": 15, "check": {"puzzles": 19450, "guesses": 538126, "backs": 490255, "solved": 19450, "capped": 0}}
+{"rule": "learned", "log": "train_full", "seed": 1, "turn": 2, "marks": 27, "levels": 15, "check": {"puzzles": 19450, "guesses": 572088, "backs": 525348, "solved": 19450, "capped": 0}}
+{"rule": "learned", "log": "train_full", "seed": 2, "turn": 2, "marks": 30, "levels": 15, "check": {"puzzles": 19450, "guesses": 577161, "backs": 530359, "solved": 19450, "capped": 0}}
+{"rule": "learned", "log": "train_more", "seed": 3, "turn": 2, "marks": 32, "levels": 15, "check": {"puzzles": 19450, "guesses": 538871, "backs": 490844, "solved": 19450, "capped": 0}}
+{"rule": "learned", "log": "train_more", "seed": 4, "turn": 2, "marks": 25, "levels": 15, "check": {"puzzles": 19450, "guesses": 590824, "backs": 543466, "solved": 19450, "capped": 0}}
+{"rule": "learned", "log": "train_more", "seed": 5, "turn": 2, "marks": 35, "levels": 15, "check": {"puzzles": 19450, "guesses": 537527, "backs": 490280, "solved": 19450, "capped": 0}}

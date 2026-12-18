@@ -1,0 +1,7 @@
+$ CUDA_VISIBLE_DEVICES= PYTHONPATH=../../src python searches.py log=train_more seed=1 turns=last skip=0,1,2,1000:20000 workers=40
+log train_more, 19645 puzzles, 355 left out, seed 1
+{"rule": "present", "check": {"puzzles": 19645, "guesses": 1132186, "backs": 1079043, "solved": 19645, "capped": 0}}
+{"rule": "hand", "check": {"puzzles": 19645, "guesses": 603667, "backs": 553396, "solved": 19645, "capped": 0}}
+{"rule": "turn", "seed": 3, "turn": 2, "marks": 32, "levels": 15, "check": {"puzzles": 19645, "guesses": 540635, "backs": 492501, "solved": 19645, "capped": 0}}
+{"rule": "turn", "seed": 4, "turn": 2, "marks": 25, "levels": 15, "check": {"puzzles": 19645, "guesses": 591877, "backs": 543961, "solved": 19645, "capped": 0}}
+{"rule": "turn", "seed": 5, "turn": 2, "marks": 35, "levels": 15, "check": {"puzzles": 19645, "guesses": 543381, "backs": 495907, "solved": 19645, "capped": 0}}

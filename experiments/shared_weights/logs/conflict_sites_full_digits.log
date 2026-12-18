@@ -1,0 +1,6 @@
+$ PYTHONPATH=../../src python conflict_sites.py size=full causes=False per_weight=True seeds=0 trainings=2
+a cause as a site: False, weights for the candidates of 0 or below: True
+full size, Chain(name='conflict', inner=('empty_cell', 'no_place'), taught=('sound',), cost=0.0001, steps=30000, method='shared', wide=(), reach=None, tight=(), alike=(), rest=None, fade=None, small=None, late=(), tries=None, loose=(), options=(), sites='digits', plain=('empty_cell',)), {'searches': 2000, 'random': 300000, 'few': 600000, 'spare': 4}, {'rate': 0.003, 'again': 1000, 'inhibit': True, 'per_weight': True}
+{"seed": 0, "training": 0, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of sound", "mistakes": 147466, "in_use": {}, "left": null, "seconds": 75.8}
+{"seed": 0, "training": 1, "solved": false, "fits": false, "wrong": null, "stopped": "the stage of sound", "mistakes": 186223, "in_use": {}, "left": null, "seconds": 74.7}
+seed 0: 0 of 2 trainings solved the chain
