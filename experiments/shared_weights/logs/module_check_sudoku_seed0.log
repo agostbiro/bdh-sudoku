@@ -1,0 +1,25 @@
+sudoku guess (shared): not solved, the method failed: None of 24 trainings gave whole numbers that are right in each example., 5896.0 s
+    {'seed': 0, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 1000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 3000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 4000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 5000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 6000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 7000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 8000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 9000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 10000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 11000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 12000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 13000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 14000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 15000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 16000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 17000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 18000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 19000, 'fits': False, 'stopped': 'the search'}
+    {'seed': 20000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 21000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 22000, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 23000, 'fits': False, 'stopped': 'the fade'}

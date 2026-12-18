@@ -1,0 +1,21 @@
+$ PYTHONPATH=../../src python look.py tables/small_soft0.1
+seed0_training0.npz: {"column": 16, "row": 16}
+seed0_training1.npz: {"column": 16, "row": 16}
+seed0_training2.npz: {"column": 16, "row": 16}
+seed0_training3.npz: {"column": 16, "row": 16}
+seed0_training4.npz: {"column": 16, "row": 16}
+seed0_training5.npz: {"column": 16, "row": 16}
+seed1_training0.npz: {"column": 12, "other": 4, "row": 16}
+seed1_training1.npz: {"column": 16, "row": 16}
+seed1_training3.npz: {"column": 16, "row": 16}
+seed1_training4.npz: {"column": 16, "row": 16}
+seed1_training5.npz: {"column": 16, "row": 16}
+seed2_training0.npz: {"column": 16, "row": 16}
+seed2_training1.npz: {"column": 16, "row": 16}
+seed2_training2.npz: {"column": 16, "row": 16}
+seed2_training3.npz: {"box": 4, "column": 16, "row": 12}
+seed2_training4.npz: {"column": 16, "row": 16}
+seed2_training5.npz: {"column": 16, "row": 16}
+15 files: {"column": 16, "row": 16}
+1 files: {"column": 12, "other": 4, "row": 16}
+1 files: {"box": 4, "column": 16, "row": 12}

@@ -1,0 +1,10 @@
+maze, full size, Chain(name='moves', inner=('option', 'move'), taught=('can_move', 'enters'), cost=0.001, steps=20000, method='shared', wide=('option', 'enters'), reach=1, tight=(), alike=(), rest=0.1, fade=None, small=Sizes(order=2, rows=3, columns=4, variables=5, clauses=8), late=(), tries=None), {'searches': 2000, 'random': 300000, 'few': 600000, 'spare': 4}, {}
+seed 0: maze moves (shared): solved, 0 of 354792 examples wrong, 0 of 71173 test examples wrong, inner neurons in use: 768 of 1024 move, 993 of 1024 option, 0 repair cycles, 263.6 s, 2 trainings, trained with the sizes of a smaller model (309104 examples)
+    {'seed': 0, 'fits': False, 'stopped': 'the stage of move'}
+    {'seed': 1000, 'fits': True, 'wrong': 0}
+seed 1: maze moves (shared): solved, 0 of 353930 examples wrong, 0 of 70738 test examples wrong, inner neurons in use: 768 of 1024 move, 1024 of 1024 option, 0 repair cycles, 281.6 s, 3 trainings, trained with the sizes of a smaller model (308973 examples)
+    {'seed': 1, 'fits': False, 'stopped': 'the stage of can_move, enters'}
+    {'seed': 1001, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2001, 'fits': True, 'wrong': 0}
+seed 2: maze moves (shared): solved, 0 of 354465 examples wrong, 0 of 70633 test examples wrong, inner neurons in use: 768 of 1024 move, 993 of 1024 option, 0 repair cycles, 119.5 s, 1 trainings, trained with the sizes of a smaller model (308941 examples)
+    {'seed': 2, 'fits': True, 'wrong': 0}
