@@ -377,7 +377,9 @@ python -m bdh_sudoku.rule_copy.probabilistic --file data/train.csv --limit 10
 
 The [backtracking notebook](notebooks/backtracking.ipynb) shows a second model. It is a model of
 the BDH family that solves a Sudoku with a backtracking search inside the model. Nobody trained
-it: the module `bdh_sudoku.backtracking.circuit` writes each weight. This part of the project does
+it: the module `bdh_sudoku.backtracking.circuit` writes each weight. The last four parts of this
+section have other rules for its guess. In the last two of them gradient descent learns the rule,
+and a program still writes the rest of the model. This part of the project does
 not use the split, the trained models or the rules of the official test. It never reads
 `test.csv`. The parts of the search that know nothing about Sudoku are in
 `bdh_sudoku.backtracking.parts` (see "Maze model" below).
@@ -430,6 +432,152 @@ make backtracking-notebook
 
 The module `bdh_sudoku.backtracking.search` has the same search as a normal program. The tests
 use it to check each guess of the model.
+
+### A guess from the four causes of a candidate
+
+The model above makes its guess in the first cell with 2 candidates. `circuit.build` can make a
+second form of the model, with an order of the classes of `bdh_sudoku.backtracking.choice`. This
+form chooses its guess with a rule that reads the four causes of each candidate: its cell, and
+the places of its digit in the row, in the column and in the box. A cause with exactly 2
+candidates is a pair, and the rule has four classes of candidates, by the pairs among the four
+causes of a candidate. The classes are chosen by hand. Their order comes from a count over
+puzzles and their answers (`answers.choice_costs`). The count runs plain searches with random
+guesses, whose rules are the causes that the answers give, and it reads no teacher. 6 of 6
+counts at 81 cells give the same order. A program writes the weights of the new neurons from
+this order: no training ran. The search, its memory in the synapses and its timing do not
+change. This form has 17,204 neurons. On 199,391 puzzles of the second half of `train.csv`, it
+takes back 28.15 guesses for a puzzle and the model above 53.70 (47.6% fewer), it needs 42.9%
+fewer rounds, and each answer is right. In a run of 1,992 puzzles with each of the 24 orders of
+the classes, the model with this order takes back the fewest guesses. On each of the 3,831,994
+puzzles of `train.csv`, this form ends with a right answer. The notebook, `make backtracking`
+and the models of the later sections (the maze, SAT and the three tasks) use the model above.
+`experiments/guess_causes/README.md` has the rule, the count and the runs.
+
+### Classes of the guess from a count in turns
+
+A person chose the four classes of the rule above. `bdh_sudoku.backtracking.patterns` lets a
+count make the classes. It gives each candidate a pattern: the number of the candidates of each
+of its four causes, up to a cap of 4. It measures what a first guess with each pattern costs,
+and it puts the patterns in the order of this cost: a pattern starts a new class if the count is
+sure that it costs more than a pattern of the class so far. The count runs in turns: after the
+first turn, its searches guess with the classes of the turn before. It reads puzzles and their
+answers, and no teacher. On 19,955 puzzles of the second half of `train.csv` that no count and
+no check of this part read, the classes of three counts take back 1.1% to 5.4% more guesses than
+the four classes, and 45.2% to 47.4% fewer than the rule of the model above. The classes of the
+first turn alone, whose searches guess at random, take back 31.7% to 32.8% more than the four
+classes. No model has the counted classes: this part has plain searches only, and no training
+ran. `experiments/guess_turns/README.md` has the count and the runs.
+
+### A learned score for the guess
+
+The classes above come from a person, or from a count of patterns whose form a person chose.
+`bdh_sudoku.backtracking.scored` has a small net that gives each candidate a cost. The net reads
+how many candidates each of the four causes of the candidate has: no class is given, and no cap.
+`bdh_sudoku.backtracking.learned` sets its weights by gradient descent, in turns, from the costs
+of first guesses that plain searches measure. It reads puzzles and their answers, and no
+teacher. `circuit.build(3, score=...)` writes the net into the model as neurons, so the model
+makes the guess itself. On 19,645 puzzles of the second half of `train.csv` that no training and
+no check of this part read, and with which no choice of it was made, plain searches with the
+last scores of six trainings take back 1.7% to 11.0% fewer guesses than the four classes: each
+of the six is ahead, and the scores of two trainings differ by several percent. The model was
+run with the scores of three of the trainings, and has 44,351 to 49,454 neurons with them. On
+199,391 puzzles that no training read, each of its runs ends with a correct grid that has the
+clues, and it takes back 4.4% to 10.6% fewer guesses than the model with the four classes. A
+person still chose what the net reads. `experiments/guess_learned/README.md` has the training
+and the runs.
+
+### A layout of the net from the graph of the causes
+
+A person chose what the net above reads, and which causes share their weights.
+`bdh_sudoku.backtracking.relayed` takes this layout from the graph of the causes: the candidates,
+the causes, and which candidate is in which cause. A rule that knows no cell, no row and no box says
+which causes are of one kind, and the causes of one kind share their weights: for Sudoku it finds
+the cells, the rows with the columns, and the boxes. A candidate reads the causes that it is in, and
+in a second form of the net it also hears what the other candidates of its causes send.
+`bdh_sudoku.backtracking.costed` sets the weights by gradient descent, in turns, from the costs of
+first guesses that plain searches measure, with no teacher. Two bars were stated before the
+trainings ran: the net that reads only was to be no worse than the learned score above, and the net
+that also hears was to be better than the net that reads only. With a first form of the loss, the
+first bar is missed (+12.6% guesses taken back, as a mean of six trainings on the puzzles of their
+checks) and the second is met. A control with the layout by hand says that the fault was in the
+loss. With a second form of the loss, chosen after these results, both bars are met: the net that
+reads only takes back 8.1% fewer guesses than the learned score above, as a mean of six trainings on
+the puzzles of their checks, and the net that also hears takes back 50.8% fewer than the learned
+score. On 19,450 puzzles of the second half of `train.csv` with which no choice of this part or of
+the part above was made, and which no training and no search of a check of either read, plain
+searches with the six nets that also hear take back 52.1% to 57.7% fewer guesses than the four
+classes, and 45.9% to 55.8% fewer than the learned score above of the same seed. `circuit.build(3,
+score=...)` writes such a net into the model as neurons. The model was run with three of the nets
+and has 80,172 neurons. On the same puzzles, each of its runs ends with a correct grid that has the
+clues, and it takes back 53.5% to 57.7% fewer guesses than the model with the four classes. A person
+still chooses the form of the net and of the training, and the training runs outside the model: the
+next part moves it into the module of the inner neurons. `experiments/guess_relayed/README.md` has
+the layout, the training and the runs.
+
+### The guess as a chain of the module of the inner neurons
+
+The training of the net above ran outside the model, and a program built a model around each trained
+net. Now the model for three tasks has the neurons of the net before a training, in a fixed form:
+for each candidate 16 numbers to send, 48 marks and 15 levels. It has 89,139 neurons, against 21,145
+with no net, and with no score its guess is the first open candidate. The module of the inner
+neurons (below) trains the guess as one more chain of Sudoku, with a new method `cost`. The method
+runs the training of `costed` with the puzzles and the answers of the chain, makes a table of
+weights for each of the seven blocks of the net (`relayed.tables`), and checks in states of searches
+that each neuron of these blocks has, with its table, the output of the learned rule. `inner.wire`
+then puts the tables into the model: a training changes weights of the model, and no neuron. Three
+bars and one comparison were stated before the runs. For each of six seeds, the training in the
+module gives the score of the training above with the same seed, number for number: these are the
+same trainings, and no new measure of the rule. No state of a check is wrong (0 of 3,600). On the
+2,000 puzzles of the check of each seed, the model with the tables ends each run with a correct grid
+that has the clues, and for each puzzle it makes, guess by guess, the guesses of the plain search
+with the learned rule: it takes back 25,658 guesses as a mean of the six seeds. For the seed 0, the
+model with the net takes back 162,796 guesses before its training and 27,300 after it, and the model
+with no net takes back 111,320. The same counts hold with the learned weights of a saved run for the
+other chains. One more run of the module trains the chains of Sudoku together, from 2,000
+puzzles and their answers, for the seed 0: the model with its tables takes back the same 27,300
+guesses. The search of a model with the net waits 3 rounds longer at each rest. On 3,000 mazes and
+1,000 formulas, each model with the net still has the answer and each move or guess of the normal
+programs, and the mean of the rounds of a run of a set is 5.0% to 19.4% higher. This part changes
+where the weights of the guess come from. A person still chooses the form of the net, the numbers of
+its neurons, and the numbers and the loss of the training. `experiments/guess_inside/README.md` has
+the trainings and the runs.
+
+### The block `naked` of Sudoku from puzzles and answers
+
+The Sudoku of the model with the net has 13 blocks that learn: a block is a set of neurons with the
+neurons that they read. The chains `writes`, `conflict` and `guess` have 12 of them. The last one,
+`naked`, says that a candidate is the only one of its cell: the answer neurons read it, and so do
+the neurons that remove candidates. Its learned weights still came from a training with the teacher,
+the rule function of the normal search program (`trained.py`), and the model of the run above had
+its hand-written weights. It is now a fourth chain of the module (`inner.ANSWER_NAKED`). It has no
+inner neuron: each of its neurons has a target in each example. Its states are those of the two rule
+chains: random states made from puzzles and their answers, and states with few candidates, which
+need no puzzle. Its target comes from the causes that the answers give: the candidate is alive, and
+no other candidate of the cause of its cell is. No two weights are shared: at 81 cells each of its
+729 neurons can read each of the 729 candidates, and the training finds the 9 that it needs.
+
+The chain is solved for each of 6 seeds at 16 cells and for each of 6 seeds at 81 cells: the
+training gives whole numbers that are right in each example of its own (0 of 6,480,000 wrong at each
+size) and in each example of the teacher (0 of 6,592,327 and 0 of 6,951,161), which is a check after
+the training: its states with few candidates are those of the training again. Each time the table is
+the hand-written one, weight for weight. At 16 cells the first training of a seed solves the chain.
+At 81 cells it does for 3 of the 6 seeds: the module stopped 5 trainings at its first check, with
+more than a tenth of the examples far from their targets, and the next training of the seed
+followed, with other random batches of the same examples: 2, 2 and 4 trainings for the three other
+seeds. In a control with no such stop, the first training solves the chain for each of the 6 seeds:
+for this chain the stop comes too early. One run of the module trains the four chains together, for
+the seed 0 at 81 cells and for three seeds at 16 cells. At 81 cells, the model with the tables of
+the 13 blocks takes back the same 27,300 guesses on the 2,000 puzzles of its check, and it makes,
+guess by guess, the guesses of the plain search.
+
+So no state and no target of a training of this Sudoku comes from the teacher. Still by hand: the
+sum that makes the target from the causes, in which the numbers of the candidates say which cause is
+a cell, and each choice that the parts above name. The chain is for the model with the net. In the
+model with no net, the blocks `naked` and `can_branch` of Sudoku are in no chain, and their learned
+weights are still those of a training with the teacher. The chain of the maze still learns with
+the teacher. The formulas have chains with no teacher since a later step: the part "The formulas
+from formulas and their answers" below has them. Section 5 of
+`experiments/guess_inside/README.md` has the runs.
 
 ## Maze model
 
@@ -591,11 +739,532 @@ one example of each task and compares the forms of the round:
 make shared-notebook
 ```
 
+## Trained rules of the model for three tasks
+
+The [trained rules notebook](notebooks/trained.ipynb) shows a second version of the model for
+three tasks. In the first version, a program writes each weight. Here a training finds the
+weights of the rules of the three tasks (`bdh_sudoku.backtracking.trained`). The reading of the
+text and the search stay written by hand: these are the parts that the three tasks share.
+
+- **What the training learns.** The input weights of the rule neurons of each task: the edges
+  of the graph gx that come to these neurons. A rule neuron says what follows from a state, if
+  a state has a conflict, or which guess is the next one. In the model of the comparison, 236,102
+  of the 272,679 edges of gx are learned (87%). The hand-written code gets these weights from
+  tables: which cells are in one unit, which cells are neighbors, and the order of the guesses.
+  A neuron that learns gets no such table. It can read each neuron of its source groups, and
+  each of its weights is 0 at the start.
+- **What stays written by hand.** The reading of the text, the search, the gates (gy), the
+  places of the synapses (gs), and the inputs that the neurons of the memory get from the
+  search. The choice of the groups that a rule neuron can read is by hand too.
+- **The teacher** is the normal program of each task. It gives the number that each rule neuron
+  must have in a state of the search. An example is one state. The training does not start
+  from problems and answers only: the model learns the connections of a rule, and not the idea
+  of the rule.
+- **The examples** are of three kinds: the states of the searches of made-up problems, random
+  states, and practice examples for a part of the rule neurons. In a state, the search of a
+  maze is in one cell, and a Sudoku has one cell for the next guess at most. Most practice
+  examples have many such cells at a time, and the rule of the program gives the answer. The
+  training makes up its own problems. 24 of its 2,000 formulas are also formulas of the
+  comparison: short ones, mostly the empty formula. No maze and no puzzle of the training is
+  in the comparison.
+- **The training** is gradient descent from weights of 0. The model needs whole numbers. Thus a
+  second part of the training rounds the weights in each step. It stops when the rounded weights
+  give each training example exactly.
+- **The result.** The rule neurons of the model of the comparison learn in 24 blocks. A block
+  is a set of rule neurons that learn from the same source groups. Each block gives each
+  training example and each test example exactly. 18 blocks learned the hand-written weights:
+  each weight is the same. The other 6 learned other weights that give the same numbers in
+  each example. For example, a neuron does not learn a weight from a neuron that is 0 in each
+  state. An example is a state. In the rounds between two states, one learned neuron of the
+  Sudoku has other outputs than the hand-written one, and the runs stay the same.
+- **The comparison.** The trained model runs the problems of the comparison of the model above.
+  It solves all 3,831,994 puzzles of `train.csv`. On each of them, the run has the answer, the
+  numbers of guesses and the number of rounds of the model with the hand-written weights. For
+  the first 2,000 puzzles, each guess is the guess of the normal program. The model makes the
+  moves of the normal program in the same order on all 222,000 mazes, and the guesses of the
+  normal program in the same order on all 262,000 formulas. The 2,000 mazes of 31 by 31 need a
+  second model, and its maze neurons have their own training.
+- **What each kind of example is for.** An experiment trains each block again with a part of
+  the kinds. With the states of searches only, 15 of the 24 blocks are wrong in some states of
+  other searches. With the random states too, one block is: the one that chooses the digit of
+  a guess of a Sudoku, in 20% of these states. Its training did not end: its weights are wrong
+  in 19% of its own examples too. With the practice examples too, its training finds exact
+  weights, and each block is exact in each test. The experiment has one run. It does not show
+  if more steps find exact weights for this block without the practice examples.
+- **Limits.** The teacher names the role of each neuron. The random states and the practice
+  examples were designed with knowledge of the rules. Exact on examples is no proof, and no
+  example shows the rounds between two states. The weights are for one size: another grid of
+  the maze needs a new training. A training on a graphics card does not give the same numbers
+  in each run, and the weights file of the repository is the record of this run.
+
+This command compares the trained model with the three programs. It uses the weights of
+`results/trained/weights.npz` and only the CPU, and it writes the counts to
+`results/trained/summary.json`:
+
+```bash
+make trained
+```
+
+This command trains the weights again, on a graphics card if there is one, and then does the
+comparison. It also writes `results/trained/training.json`. The new weights replace the old
+files when the comparison ends:
+
+```bash
+make trained-again
+```
+
+This command does the experiment with the kinds of examples and writes
+`results/trained/kinds.json`:
+
+```bash
+make trained-kinds
+```
+
+This command runs the notebook. The notebook reads these files. It also trains a small model
+on the CPU and compares it with the three programs:
+
+```bash
+make trained-notebook
+```
+
+## Inner neurons: rule neurons that learn with no target
+
+The [inner neurons notebook](notebooks/inner.ipynb) shows the next step of the training of the
+rules. In the section above, the teacher gives each rule neuron a target in each example: the
+number that the neuron must have. Thus the teacher names the role of each neuron. Here a part
+of the rule neurons gets no target (`bdh_sudoku.backtracking.inner`).
+
+- **Inner neurons.** A rule neuron keeps its target if a hand-written part of the model reads
+  it: the search, the memory or the answer. This part needs a fixed meaning. Each other rule
+  neuron is an inner neuron: only learned neurons read it, and no example says what it must
+  say. One block is an exception: the `force` neurons of SAT keep their target, because each
+  of them has its own gate to the memory. A chain is a set of blocks that learn together: one
+  or more blocks of inner neurons, and the blocks with a target that read them. The model has
+  6 chains: 3 of Sudoku, 1 of the maze and 2 of SAT. In the model of the comparison, 5,335 of
+  the 9,119 rule neurons are in inner blocks. The training gave weights to 3,287 of them (see
+  below).
+- **Three methods.** In the run of this section, each chain has one of three methods of
+  training. A fourth method has a run of its own, with the option `--shared` (below). 3
+  chains have gradient descent on the error of the targets at the ends of the chain. The
+  error goes back to the
+  inner neurons through the weights between them (backpropagation). The training starts with
+  4 times as many inner neurons as the model has places for them, and with random weights. A
+  cost of the size of each weight removes the neurons that the examples do not need. A last
+  part makes each weight a whole number. The 2 chains for a conflict have the method `build`,
+  which uses no gradient. It makes one inner neuron after the other. Each new neuron starts
+  from one example that is still wrong, and it keeps only the input weights that the examples
+  need. At the end, each neuron that the examples do not need leaves. The chain for the cell
+  of a guess of Sudoku has the method `derive` (next point). With each method, a chain is
+  solved if its inner neurons fit into the places of the model, and its whole numbers give
+  each training example exactly.
+- **The method `derive`.** The chain for the cell of a guess has four blocks of inner neurons
+  in three layers, and gradient descent on the whole chain gives up its inner neurons. The
+  method takes the chain apart. First it finds which neurons with a target can share an
+  inner neuron: these are the cells of the Sudoku, which no example names. For this, it makes
+  states itself and asks the teacher for their targets. The two blocks that count the
+  candidates of a cell do not learn weight by weight: the method tries a short list of
+  settings, the same for each cell. This is an assumption about the rule. The neurons that
+  pick the first cell then learn with gradient descent, each neuron alone, from targets that
+  the method adds up from the targets at the end of the chain.
+- **A fourth method, in a model of its own.** The module also has the method `shared`:
+  gradient descent on a whole chain, in which each cell has the same weights. It takes no
+  chain apart and has no list of settings. It solves the chain of the maze with each of 3
+  sets of examples, in the small model and at 16 by 16: the training has 3 by 4 cells, and
+  its weights go to a grid of each size. It solves the chain for the cell of a guess with
+  each of 3 sets of examples, in the small model and at the full size. A part of its
+  trainings of this chain fails: 15 of 36 solve it in the small model, and 7 of 12 at the
+  full size. In an earlier version, 3 of 24 and 2 of 34 did, and one set at the full size
+  was not solved after 24 trainings. Since then, the training chooses which kind of neuron
+  does which work, the spare neurons leave one after the other while the training is
+  right, and the chain has a smaller cost of the size of a weight. This cost fits the full
+  size: the small model does better with the larger one. Models with these weights ran
+  against the programs: the same moves on each of 6,000 mazes, for each of the 3 sets of
+  examples, and, for each of the 3 sets of Sudoku, each of 191,600 puzzles of `train.csv`
+  solved, with the guesses of the program in each of the 2,000 that the comparison reads.
+  The method also has the four other chains of the model. Three of them are the hidden
+  singles of Sudoku and the two chains of SAT. For these chains, each digit, each variable
+  or each clause has the same weights: the order of the neurons says which neuron is of
+  which digit, variable or clause. It solves each of the three with each of 3 sets of
+  examples, in the small model and at the full size. The chain for a conflict of SAT trains with 8
+  clauses, and its weights go to 240 clauses. With the 240 clauses, 14 of 24 trainings
+  solve this chain and the 10 others stop in the search: none of 6 tested changes of one
+  setting let each training pass. Models with these weights ran against the
+  programs, for each of the 3 sets: the answer and the guesses of the program in each of
+  10,000 formulas, and each of 191,600 puzzles of `train.csv` solved. The fourth chain
+  is the conflict of Sudoku. With a digit as the place that has the same weights, no
+  training solved it at 81 cells, and 14 of 18 trainings solved it in the small model (1
+  of 18 before two changes of the training). Its places are now the causes of a conflict:
+  the candidates of a cell, and those of a digit in a row, a column or a box. A state has
+  a conflict if each candidate of one cause is gone. The method is not told the causes.
+  It finds them by asking the teacher, as it does for the cell of a guess: about 380,000
+  states at 81 cells. With these places, 18 of 18 trainings solved the chain in the small
+  model, and 12 of 12 at 81 cells. For each of 3 sets of examples, a model with these
+  weights solved each of 191,600 puzzles of `train.csv`, with the guesses of the program
+  in each of the 2,000 that the comparison reads. In this chain, the search gives a large
+  part of the rule, which candidates belong together, and the training gives the values
+  of 45 kinds of weights. With the option `--shared`, the script trains each of the six
+  chains with this method and puts the weights of each solved chain into one model. In
+  each of 3 runs, with 3 sets of examples, each chain was solved: 8,187 of the 9,119
+  rule neurons of the model have the weights of the run, and the other 932 are in no
+  chain. A chain needed 1 to 3 trainings. In 7 of the 19 tables of these weights, the
+  method gave the table of the training of the section above, number for number. In
+  each run, the model solved each of the 191,600 puzzles of the sample of `train.csv`,
+  and each run of a puzzle ended as the run of the hand-written model for Sudoku alone.
+  In the 2,000 puzzles whose guesses the comparison reads, each guess was the guess of
+  the program. The model made the moves of the program on each of 11,000 mazes, and the
+  guesses of the program on each of 13,100 formulas. The 100 mazes of 31 by 31 of the
+  sample have a second model, for which the chain of the maze trains again: it made the
+  moves of the program on each of them. The weights of the first run are in
+  `results/inner/shared_weights.npz`. Without this option, and without the option
+  `--answers` of a point below, the script, its saved results and the notebook do not use
+  the method (`experiments/shared_weights/README.md`).
+- **A try with no teacher for the rules of Sudoku.** The scripts of `experiments/answer_targets`
+  train the two rule chains of Sudoku with no target of the teacher. They are tries, and the
+  module has taken a part of them: see the next point. A search reads the answers of puzzles and
+  returns the sets of candidates of which each answer has exactly one. In each run with 150 to
+  2,000 answers of 81 cells (3 seeds for each number), these were the 324 causes of a conflict:
+  the cells, and each digit in each row, column and box. The search is told this form of a
+  cause. It is not told what a row or a box is. The causes are the places with the same weights
+  of the conflict chain, and they give its targets. With no question to the teacher and with no
+  state of a search, 18 of 18 trainings in the small model and 12 of 12 at 81 cells were right
+  in each example of the teacher. With states of the searches of the normal program too, the
+  counts are the same. A model with the tables of each of these 24 trainings at 81 cells ran
+  1,000 puzzles of `train.csv`: each run ended with a correct grid, with the answer of the
+  hand-written model and with its numbers of guesses, of guesses taken back and of rounds of the
+  search. With targets that come straight from the answer of each puzzle, 18 of 18 trainings in
+  the small model and 19 of 24 at 81 cells were right in each example of the teacher. These runs
+  have the causes as the places with the same weights, states of searches, and one new hand-made
+  number: a weight of 0.1 for the examples whose target a rule cannot always find. The chain of
+  the hidden singles learns from the causes too, with a hand-written rule that makes its targets
+  from them. For each of 3 seeds in the small model and 3 at 81 cells, the first training was
+  right in each example of the teacher, and a model at 81 cells with both learned rule chains,
+  each trained with no state of a search, ran the 1,000 puzzles with the answers and the counts
+  of the hand-written model. The target of the chain for the cell of a guess is the way of the
+  search, with no row, no column and no box in it, and no answer says which cell a guess is for.
+  A measurement with a plain search and no neuron tried other rules for this guess. A rule that
+  guesses the candidate that is most often the digit of the answer is right in 60% of its
+  guesses where a digit can be right, and the rule of the teacher in 49%. On 6,000 puzzles, the
+  searches of that rule still take back 46% more guesses than those of the teacher. A search can
+  count the cost of a first guess itself. A rule from a table of these costs takes back 48%
+  fewer guesses than the rule of the teacher, and 47% fewer if random guesses are in the place
+  of the rule of the teacher in the count. No neuron learns such a rule here: the chain for the
+  guess reads the candidates of one cell, and the rule reads more. With what the chain reads,
+  the cost of a first guess says one thing: if a guess is first for a cell with 2 candidates, or
+  for a cell with more. At 81 cells it says a cell with 2 candidates, which is the rule of the
+  teacher, and the chain learns the guesses of this order with no target of the teacher (the
+  next point has the run). For the conflict chain, the tries also take one hand-made choice of
+  the layout away at a time, in the small model, with 18 trainings a run and the examples of the
+  teacher. The chain of the module solved 18 of 18. With no shared weights of the causes, 2 of
+  18 trainings solved the chain, and with no limit of the weights to `sound`, 10 of 18. With the
+  four numbers of the method in the place of those of the chain (the rate, the cost, the steps,
+  and no new weights for idle neurons), 18 of 18 did. Four of these runs have a copy at 81
+  cells, with 12 trainings a run: the chain of the module solved 12 of 12 (these are the 12
+  trainings at 81 cells of the bullet above again, and no second measurement), with no limit of
+  the weights to `sound` 5 of 12 did, with no limit of the weights for the candidates 8 of 12,
+  and with the four numbers of the method 12 of 12 (`experiments/answer_targets/README.md`).
+- **Puzzles and answers as a source in the module.** The module has taken the search for the
+  causes and the targets that the causes give from these tries
+  (`bdh_sudoku.backtracking.answers`). A chain now says where its examples come from: the
+  teacher, or puzzles and their answers. With the option `--answers`, the script trains each
+  of the six chains with the method `shared`, and the three chains of Sudoku have the second
+  source: the hidden singles, the conflict, and the cell of a guess. Their training reads
+  2,000 puzzles of the first half of `train.csv` and their answers. It gets no state of a
+  search, no target of the teacher, and no answer of the teacher to a question. The search
+  finds the 324 causes in the answers. The causes give the targets of the two rule chains,
+  and they are the places with the same weights of the conflict chain. The states are random
+  states made from the puzzles and their answers, and random states with few candidates,
+  which need no puzzle. A chain has no training if an answer of other puzzles does not fit a
+  cause: the answers were then too few. A chain is solved if its whole numbers are right in
+  each of its own examples and its inner neurons fit the places of the model. The examples
+  of the conflict chain also have 3,240 states with one cause alone, whose targets the
+  causes give too. The teacher is a check after the training, and it does not choose the
+  result. In the saved run, the first training solved each of the two rule chains. Each was
+  right in each of its 900,000 examples, and in each of the 180,000 examples of its test:
+  60,000 states made from 400 other puzzles, of the second half of the file, and 120,000
+  states with few candidates. Then each was right in each of the 965,874 examples of the
+  teacher and in each of the 192,566 examples of its test. Not each state of these checks is
+  new to a chain. 600,000 and 120,000 of the states of the teacher are the states with few
+  candidates of the chain again, with targets that the teacher made. Of its other 365,874
+  states, which come from its searches and its own random draws, 1,979 have the candidates
+  of a state of the training, which is all that the conflict chain reads, and 40 have its
+  clues and its guess too, which the chain for the hidden singles reads as well. So the
+  teacher checks the conflict chain in about 364,000 states that its training did not have.
+  In the test of a chain, 11 of the 60,000 states made from other puzzles have the
+  candidates of a state of the training, and 14,283 of the 120,000 states with few
+  candidates do: 5 and 10,128 have its clues and its guess too
+  (`experiments/answer_targets/repeats.py`). With two other seeds, for these two chains
+  alone, the first training solved each chain again, with no wrong example of the teacher.
+  The chain for the cell of a guess gets its targets from a count. A plain search with the
+  causes as its rules and with random guesses counts what a first guess costs in a cell with
+  2 candidates, and in a cell with more. At 81 cells it costs less in a cell with 2
+  candidates. The targets are then the guesses of the search program, and no part of the
+  training reads the rule of that program. The lesson has the states of the two rule chains,
+  an example of two states for each of them, and 263,898 states with one cell alone or with
+  two cells alone. In the saved run the fifth training solved the chain: the 4 before it
+  gave no whole numbers. The result was right in each of its examples. Then it was right in
+  each of the 965,874 examples of the teacher, in the 192,566 of its test, and in its
+  192,566 examples of two states. With two other seeds, for this chain alone, the ninth and
+  the seventh training solved it, with no wrong example of the teacher. That is 3 of 21
+  trainings, and with the teacher 7 of 12 trainings solved the chain. The cost chooses
+  between two orders of two classes of cells, and the classes are chosen by hand. The rule
+  is the rule of the search program again, so the search of the model does not get shorter.
+  A rule that makes it shorter is in the hand-written model for Sudoku alone, and in no chain
+  of this section: a score of a candidate that gradient descent learns from the cost of a
+  search ("A learned score for the guess" above).
+  In the small model the count gives the other order, for puzzles with few clues, and no
+  training solved the chain with it (part 8 of `experiments/answer_targets/README.md`). The
+  weights of the two rule chains are those that the teacher gives. The three tables of the
+  conflict chain are the tables of the run with `--shared`, number for number. Each of the
+  2,187 neurons for a hidden single has the weights of a neuron of that run: 45 are in the
+  same place, and the others are in another place. The chain for the guess has three tables
+  of that run, and other whole numbers in its two tables that pick the cell. The three other
+  chains keep the teacher, with the seeds of that run: their trainings are the same
+  trainings again, and they gave the same tables. So the model is not the model of the run
+  with `--shared`: it has 270,129 weights between its neurons, and that model has 270,733.
+  The model solved each of the 191,600 puzzles of the sample, and each run ended as the run
+  of the hand-written model for Sudoku alone. In the 2,000 puzzles whose guesses the
+  comparison reads, each guess was the guess of the program. The model made the moves of the
+  program on each of 11,000 mazes and the guesses of the program on each of 13,100 formulas.
+  The 100 mazes of 31 by 31 of the sample have a second model, for which the chain of the
+  maze trains again, with the teacher: it made the moves of the program on each of them. 96
+  of the 2,000 puzzles of the training are among the 191,600 of the sample. The answers do
+  not give the rest. The chain of the maze and the two chains of SAT keep the teacher. The
+  search is told the form of a cause, the sums that make the targets of the hidden singles
+  from the causes are written by hand, the two classes of cells of a guess and the order of
+  the cells in a class are chosen by hand, and the layout of each chain is as hand-made as
+  before. The weights are in `results/inner/answers_weights.npz`. Without the option, the
+  script, its saved results and the notebook do not use this source.
+- **The guess with a measured cost.** The module has one more method, `cost`, for the chain of the
+  guess of a model whose Sudoku has the net of `relayed.py` (`inner.COST_GUESS`,
+  `inner.COST_CHAINS`). Its target is no output of a neuron. It comes from the cost of a first guess
+  that plain searches measure: the logarithm of the cost, compared among the candidates of one
+  state. Gradient descent comes near it and does not meet it. So `exact` says less for this chain:
+  the training gave a rule, and in each state of two checks each neuron of the seven blocks of the
+  net has, with its table, the output of this rule. How good the rule is, the guesses that a search
+  takes back say. The script of this module does not train this chain. The part "The guess as a
+  chain of the module of the inner neurons" above and `experiments/guess_inside/README.md` have its
+  runs.
+- **The block `naked` as a chain.** A chain can have no inner block: it is then one block with a
+  target, and each of its neurons has a target in each example. `inner.ANSWER_NAKED` is the block
+  `naked` of Sudoku as such a chain, with puzzles and their answers as its source and with no shared
+  weight. `inner.COST_CHAINS` has it with the three other chains of a model with the net: each block
+  of the Sudoku of such a model that learns is then in a chain with no state and no target of the
+  teacher. The script of this module does not train this chain. The part "The block `naked` of
+  Sudoku from puzzles and answers" above has its runs.
+- **The formulas from formulas and answers.** A chain of SAT can have this source too
+  (`inner.ANSWER_FORMULAS`, `sat_answers.py`). Its lesson has made-up formulas with an answer each.
+  The search for the causes reads the answers and finds the two literals of each variable, and sums
+  over these pairs give the targets of `values`, of `writes` and of `can_branch`. The chain
+  `conflict` learns from what an answer is: a state with the answer of its formula inside is sound,
+  and a state with a value for each variable is sound if the values are an answer. The blocks
+  `writes` and `can_branch` of SAT are chains with no inner block there. `inner.COST_CHAINS` has the
+  four chains: each block of the SAT of a model with the net that learns is then in a chain with no
+  state and no target of the teacher. The script of this module does not train these chains. The
+  part "The formulas from formulas and their answers" below has their runs.
+- **A small model.** The script trains each chain of a model for a Sudoku of 4 by 4, a maze of
+  3 by 4, and formulas with 5 variables, 3 times with different random numbers at the start.
+  Each of the 6 chains is solved each time: the hidden singles, the conflict and the cell of a
+  guess of Sudoku, the moves of the maze, and the two chains of SAT. The experiment also
+  trains the three chains of the methods `build` and `derive` with gradient descent: this
+  solves the conflict chain of SAT each time, and the two chains of Sudoku no time. Gradient
+  descent gets the examples only, and not the answers of the teacher to the states that
+  `derive` makes. With the 6 solved chains, the small model makes the guesses and the moves
+  of the three programs on 300 made-up problems of each task.
+- **What the inner neurons learn.** In the inner blocks that read the state, each learned
+  neuron has the weights of one hand-written neuron: the hidden singles of Sudoku, the cells
+  with no candidate and the units with no place for a digit of Sudoku, the variables with no
+  value and the clauses with a conflict of SAT. A learned neuron is in another place than the
+  hand-written one. No example names the roles of the neurons of Sudoku and of the clauses
+  with a conflict: the training finds them from the targets at the ends of the chain. The
+  variables with no value are a weak test: the target of a `force` neuron is the number of the
+  hand-written neuron for its variable, so the targets name these roles. The chain for the
+  cell of a guess finds the hand-written rule with small differences: the same counters, the
+  same two kinds of cells (a cell with 2 candidates, an open cell), and the same neurons for
+  the first cell with 2 candidates. Its neurons for the first open cell have fewer weights
+  for the same rule. The maze learns another rule, with fewer neurons: one neuron for each
+  cell that a move enters. With the first seed, 18 and 12 learned neurons do the work of 34
+  and 34 hand-written neurons.
+- **The model of the comparison.** The three methods solve 5 of the 6 chains at this size: the
+  hidden singles of Sudoku with 2,187 inner neurons, the conflict of Sudoku with 324, the
+  cell of a guess of Sudoku with 486, the variables with no value of SAT with 50, and the
+  clauses with a conflict of SAT with 240. Each chain gives each of its more than 960,000
+  training examples and each of its more than 190,000 test examples exactly. In the 4 chains
+  other than the guess, each of the 2,801 learned inner neurons has the weights of a
+  hand-written neuron. None of the 2,187 neurons for a hidden single is in the place of that
+  neuron, and 1 of the 324 neurons for a conflict of Sudoku is. For the chain of the guess,
+  the method `derive` finds the 81 cells, and it asks the teacher for the targets of 437,548
+  states that it makes itself. On one graphics card, the training of the hidden singles
+  needs 23 minutes, the one of the conflict of Sudoku needs 5 minutes, and the one of the
+  guess needs 23 seconds. This run does not train the chain of the maze: its blocks keep
+  the weights of the section above.
+- **The comparison.** The model with these weights runs a random sample of the problems of the
+  comparison of the model above: 5% of the puzzles of `train.csv`, and 5% of each set of mazes
+  and of formulas. It solves all 191,600 puzzles of the sample. On each of them, the run has
+  the answer, the numbers of guesses and of guesses taken back, and the number of rounds after
+  the reading of the hand-written model for Sudoku alone. This does not compare each guess.
+  For the first 2,000 puzzles of the sample, each guess is the guess of the normal program.
+  The model makes the moves of the normal program in the same order on all 11,100 mazes of
+  the sample, and the guesses of the normal program in the same order on all 13,100
+  formulas. The sample says nothing of the other 95% of the problems. The mazes say nothing
+  new about inner neurons: this model has no trained chain of the maze.
+- **Limits.** The teacher still names the role of each rule neuron that a hand-written part
+  reads. With the option `--answers`, puzzles and their answers give the targets of the
+  three chains of Sudoku in its place: the model of this section and the notebook do not
+  have this, and the three other chains have the teacher in each run of the script. The chains of
+  SAT have this source in the chains of a model with the net only, which the script does not
+  train. With these three methods,
+  the chain of the maze is solved in the small model only:
+  the method `shared` solves it at the full size. The method `derive` uses
+  more than the examples: it asks the teacher for the targets of states that it makes. Its
+  324 neurons that count the candidates of a cell at the full size are not learned weight by
+  weight: they come from a list of settings, under the assumption that each cell has the
+  same counters. The methods `build` and `derive` are each for one form of rule, and a
+  person chose them for their chains with knowledge of the rules. Which blocks are inner,
+  the groups that a block can read and the number of places are chosen by hand too. The
+  examples are designed with knowledge of the rules, and the settings come from tries. Exact
+  on examples is no proof, and the comparison runs a sample of the problems. The model of
+  the full size has one run, and the weights file of the repository is its record.
+
+This command compares the model with the three programs on the random sample. It uses the
+weights of `results/inner/weights.npz` and of `results/trained/weights.npz`, and only the CPU.
+It writes the counts to `results/inner/summary.json`. The script has the option `--sample`
+for another share of the problems: with `--sample 1` it runs each problem, which takes about
+2.5 hours:
+
+```bash
+make inner
+```
+
+This command trains the five chains again, on a graphics card if there is one, and then does
+the comparison. It also writes `results/inner/training.json`. The new weights replace the old
+files when the comparison ends:
+
+```bash
+make inner-again
+```
+
+This command compares the model that has the method `shared` in each chain with the three
+programs, on the same sample. It uses the weights of `results/inner/shared_weights.npz` and
+of `results/trained/weights.npz`, and only the CPU. It writes the counts to
+`results/inner/shared_summary.json`. If `shared_weights.npz` and
+`shared_training.json` are not there, it trains each chain first, as the next command
+does:
+
+```bash
+make inner-shared
+```
+
+This command trains the six chains with the method `shared` again, on a graphics card, and
+then does this comparison. It also writes `results/inner/shared_training.json`:
+
+```bash
+make inner-shared-again
+```
+
+This command compares the model whose three chains of Sudoku learned from puzzles and
+their answers with the three programs, on the same sample. It uses the weights of
+`results/inner/answers_weights.npz` and of `results/trained/weights.npz`, and only the CPU.
+It writes the counts to `results/inner/answers_summary.json`. If `answers_weights.npz` and
+`answers_training.json` are not there, it trains each chain first, as the next command
+does:
+
+```bash
+make inner-answers
+```
+
+This command trains the six chains again, on a graphics card, and then does this
+comparison. The three chains of Sudoku learn from puzzles of `data/train.csv` and their
+answers, so this file must be there. It also writes `results/inner/answers_training.json`:
+
+```bash
+make inner-answers-again
+```
+
+This command does the experiment with the small model. It writes `results/inner/small.json`
+and the weights of the solved chains of the first seed to `results/inner/small.npz`:
+
+```bash
+make inner-small
+```
+
+This command runs the notebook. The notebook reads these files:
+
+```bash
+make inner-notebook
+```
+
+### The formulas from formulas and their answers
+
+The SAT of the model for three tasks has 7 blocks that learn: a block is a set of neurons with the
+neurons that they read. Each of their trainings had the teacher, the rule function of the normal
+search program: the chains `values` and `conflict` above, and the blocks `writes` and `can_branch`,
+which were in no chain (`trained.py`). The module now has four chains for them with formulas and
+their answers as the source (`inner.ANSWER_FORMULAS`), and they are the chains of SAT of a model
+with the net (`inner.COST_CHAINS`). A training reads made-up formulas with an answer each. The
+answer is drawn first, and each clause is drawn again until the answer has a true literal in it, so
+no program solves a formula. Two things come from the answers.
+
+- **Which literals belong together.** The search that finds the causes in the answers of Sudoku
+  reads these answers too. A cause is a set of literals of which each answer has exactly one true
+  literal, and the search is not told what a variable is. It finds the two literals of each
+  variable. The targets of `values`, of `writes` and of `can_branch` are sums over these pairs. A
+  person wrote the sums: they are the rule of the teacher, with the causes in the place of the
+  variables.
+- **What an answer is.** The chain `conflict` has no such sum. Its lesson has states of two kinds
+  with a mark. A state with the answer of its formula inside is sound. A state with a value for each
+  variable is sound if these values are an answer, and only then. A state of a search can be of
+  neither kind, and no such state has a mark in the lesson. No run counted how many are.
+
+Each of the four chains is solved for each of 6 seeds at the small size, 5 variables and 8 clauses,
+and at the full size, 50 variables and 240 clauses. It is also solved for each of 6 more seeds of
+each size, which no trial ran: 96 of 96 chains, with 116 trainings. The first training solves each
+chain but `values`: at the full size it solves `values` for 5 of the 12 seeds. The module trains a
+chain again, with the same examples, up to 8 times, and one seed needed the 8. So the count is for
+these seeds with these numbers, and no promise for another seed: in a check with the small numbers
+of the tests, which has no log, `values` was solved for 15 of 16 seeds, and one seed failed each of
+its 8 trainings. 166 of the 168 learned tables are the hand-written ones, weight for weight. The 2
+others are the table of the block `sound` of one seed at each size: the same lesson of the small
+sizes and the same seed, trained two times. In a replay of these trainings the table has the weight
+-2 where the hand-written table has -1, and it gives the same output in each state. The model with
+the tables of a seed makes the guesses of the normal program, in the same order, on each of the
+1,000 formulas of its comparison at the full size, for each of the 12 seeds. The program gets the 50
+variables of the model there, also for a formula with fewer. The teacher is a check after a
+training: it makes states of its own, with the targets of its rule function. Most of them are states
+that it draws at random, 1,080,000 for a seed, and the others are the states of its searches, about
+81,000 for a seed at the full size. At the full size, 0 of its 55,732,912 examples are wrong, and
+34,647,794 of them are new to their chain: no example of the training has the same values of the
+neurons that the chain reads. At the small size 0 of 52,988,732 are wrong and 7,251,920 are new: a
+model with 5 variables has few states, and its checks say little that the training did not see.
+
+So no state and no target of a training of the Sudoku or of the SAT of a model with the net comes
+from the teacher. The chain of the maze still has it. Still by hand for the formulas: the clauses
+are not learned, a hand-written attention reads them from the synapses. For three of the four
+chains, the answers give only which two literals are one variable, and the sums that make the
+targets hold the rest of the rule. The blocks, what they read, the sites of the shared weights, the
+two kinds of states and the settings of each chain are chosen by a person. The settings of `writes`
+and `can_branch` as chains are new choices of this step, and no run compared them with others. And
+the learned tables give the outputs of the hand-written ones, so the search is the same search: the
+model guesses the first variable with no value. `experiments/formula_answers/README.md` has the
+runs.
+
 ## Tests
 
-Most tests use made-up data. Two tests read real files. One test reads the real results in
-`results/`. One test reads the saved outputs of the data notebook. This command does the tests that
-use only the CPU:
+Most tests use made-up data. Some tests read real files. One test reads the real results in
+`results/`. One test reads the saved outputs of the data notebook. Two tests read the trained
+weights and the counts in `results/trained/`, and one test reads the saved outputs of the notebook
+of the trained rules. Six tests read the files in `results/inner/`. One of them also reads
+the files of two more runs in `experiments/shared_weights/logs/`, and one more test reads
+the logs of the trainings of the conflict chain of SAT there. Six tests read the logs in
+`experiments/answer_targets/logs/`, and two of these also read a file of `results/inner/`.
+One test reads the logs in `experiments/guess_causes/logs/`, and one those in
+`experiments/guess_turns/logs/`. One test reads the logs in
+`experiments/guess_learned/logs/`. One test reads the logs in `experiments/guess_relayed/logs/`.
+One test reads the logs in `experiments/guess_inside/logs/`, with two logs of
+`experiments/guess_relayed/logs/` and a file of `results/inner/`.
+One test reads the logs in `experiments/formula_answers/logs/`.
+A last test reads two
+files of `results/inner/` with the saved outputs of the notebook of the inner neurons. This
+command does the tests that use only the CPU:
 
 ```bash
 make tests

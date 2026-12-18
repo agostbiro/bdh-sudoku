@@ -4,3 +4,4 @@ __pycache__/
 /data/
 /runs/
 /startup_tests/
+/experiments/guess_inside/weights/

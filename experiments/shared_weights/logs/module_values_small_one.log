@@ -1,0 +1,19 @@
+sat, small size, Chain(name='values', inner=('free',), taught=('force', 'pick'), cost=0.0001, steps=20000, method='shared', wide=('pick',), reach=None, tight=(), alike=(), rest=None, fade=None, small=None, late=(), tries=None, loose=(), options=(('excite', False),), sites='one'), {'searches': 2000, 'random': 200000, 'few': 100000, 'spare': 4}, {}
+seed 0: sat values (shared): solved, 0 of 319935 examples wrong, 0 of 64070 test examples wrong, inner neurons in use: 5 of 5 free, 0 repair cycles, 212.6 s, 7 trainings
+    {'seed': 0, 'fits': False, 'stopped': 'the stage of force, pick'}
+    {'seed': 1000, 'fits': False, 'stopped': 'the stage of force, pick'}
+    {'seed': 2000, 'fits': False, 'wrong': 0}
+    {'seed': 3000, 'fits': False, 'wrong': 0}
+    {'seed': 4000, 'fits': False, 'wrong': 0}
+    {'seed': 5000, 'fits': False, 'wrong': 0}
+    {'seed': 6000, 'fits': True, 'wrong': 0}
+seed 1: sat values (shared): solved, 0 of 319994 examples wrong, 0 of 64090 test examples wrong, inner neurons in use: 5 of 5 free, 0 repair cycles, 179.0 s, 6 trainings
+    {'seed': 1, 'fits': False, 'stopped': 'the stage of force, pick'}
+    {'seed': 1001, 'fits': False, 'wrong': 0}
+    {'seed': 2001, 'fits': False, 'stopped': 'the stage of force, pick'}
+    {'seed': 3001, 'fits': False, 'wrong': 0}
+    {'seed': 4001, 'fits': False, 'stopped': 'the stage of force, pick'}
+    {'seed': 5001, 'fits': True, 'wrong': 0}
+seed 2: sat values (shared): solved, 0 of 320155 examples wrong, 0 of 64061 test examples wrong, inner neurons in use: 5 of 5 free, 0 repair cycles, 59.9 s, 2 trainings
+    {'seed': 2, 'fits': False, 'stopped': 'the stage of force, pick'}
+    {'seed': 1002, 'fits': True, 'wrong': 0}

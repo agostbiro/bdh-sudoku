@@ -1,0 +1,7 @@
+$ CUDA_VISIBLE_DEVICES= PYTHONPATH=../../src python model.py log=train_small puzzles=2000 compare=2000
+log train_small, small size, 2000 puzzles, 0 left out, seed 0, limit 4000000
+{"rule": "present", "neurons": 1228, "weights": 9764, "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 2000, "guesses": 4178, "backs": 0, "rounds": 154867, "x_active": 0.091, "y_active": 0.0601, "seconds": 0.2}
+{"rule": "hand", "neurons": 1744, "weights": 14626, "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 1164, "guesses": 3666, "backs": 0, "rounds": 149915, "x_active": 0.1099, "y_active": 0.0886, "seconds": 0.0}
+{"rule": "score", "seed": 0, "marks": 16, "levels": 15, "neurons": 3548, "weights": 46958, "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 925, "guesses": 2612, "backs": 79, "rounds": 131217, "x_active": 0.1358, "y_active": 0.1256, "compared": 2000, "same_guesses": 2000, "seconds": 1.1}
+{"rule": "score", "seed": 1, "marks": 18, "levels": 15, "neurons": 3676, "weights": 50734, "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 920, "guesses": 2606, "backs": 82, "rounds": 131043, "x_active": 0.1448, "y_active": 0.135, "compared": 2000, "same_guesses": 2000, "seconds": 1.4}
+{"rule": "score", "seed": 2, "marks": 22, "levels": 15, "neurons": 3932, "weights": 59246, "puzzles": 2000, "stopped": 2000, "right": 2000, "same_answer": 920, "guesses": 2606, "backs": 82, "rounds": 131043, "x_active": 0.1371, "y_active": 0.1279, "compared": 2000, "same_guesses": 2000, "seconds": 1.3}
