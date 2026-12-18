@@ -1,0 +1,264 @@
+diff --git a/experiments/shared_weights/rate.py b/experiments/shared_weights/rate.py
+index 8c831f9..c45f279 100644
+--- a/experiments/shared_weights/rate.py
++++ b/experiments/shared_weights/rate.py
+@@ -89,7 +89,9 @@ def main():
+         line = {"seed": state["seed"], "training": number, "solved": solved}
+         line |= {"fits": tables is not None, "wrong": wrong, "stopped": facts.get("stopped")}
+         line |= {"mistakes": facts.get("mistakes"), "in_use": facts.get("in_use")}
+-        line |= {"left": facts.get("left"), "seconds": round(time.monotonic() - start, 1)}
++        line |= {"left": facts.get("left")}
++        line |= {"level": facts["level"]} if "level" in facts else {}
++        line |= {"seconds": round(time.monotonic() - start, 1)}
+         print(json.dumps(line), flush=True)
+         return None, facts
+ 
+diff --git a/src/bdh_sudoku/backtracking/inner.py b/src/bdh_sudoku/backtracking/inner.py
+index c44aa18..7894c0e 100644
+--- a/src/bdh_sudoku/backtracking/inner.py
++++ b/src/bdh_sudoku/backtracking/inner.py
+@@ -464,7 +464,7 @@ SHARED_CHAINS = {
+             "guess",
+             ("counters", "kinds", "pick_pair", "pick_open"),
+             ("branch",),
+-            cost=1e-4,
++            cost=0.016,
+             steps=40_000,
+             method="shared",
+             wide=("pick_pair", "pick_open"),
+@@ -473,7 +473,13 @@ SHARED_CHAINS = {
+             late=("branch",),
+             tries=24,
+             loose=("pick_pair", "pick_open"),
+-            options=(("late", 0.05), ("ramp", 0.25), ("init", 0.3), ("eps", 1e-3)),
++            options=(
++                ("late", 0.05),
++                ("ramp", 0.25),
++                ("init", 0.3),
++                ("eps", 1e-3),
++                ("split", True),
++            ),
+         ),
+         Chain(
+             "writes",
+@@ -2983,6 +2989,15 @@ def _narrow(layout, tables):
+     return result, in_use
+ 
+ 
++def _level(level, error, bear, steps):
++    """Return the share of the cost of the size of a weight in the next step (`bear` of
++    `learn`). It grows from 0 to 1 in `steps` steps in which the mean error of the last
++    steps is not above `bear`, it falls as fast while this error is above 2 times `bear`,
++    and it stays between the two."""
++    up = (error <= bear) - (error > 2 * bear)
++    return min(1.0, max(0.0, level + up / steps))
++
++
+ def learn(
+     layout,
+     given,
+@@ -3017,6 +3032,8 @@ def learn(
+     patience=3000,
+     eps=1e-8,
+     fold=False,
++    split=False,
++    bear=0.0,
+ ):
+     """Train the blocks of a chain. Return the tables of whole numbers in the form of the model
+     (a dictionary from the name of a block to its table), and facts of the training.
+@@ -3052,9 +3069,23 @@ def learn(
+     number of the candidates, and the two counters of the model cannot do the work of such
+     a rule.
+ 
++    With `split`, the cost of the size of a weight is `cost` divided by the number of the
++    sites: `cost` is then the cost for the sites together. A block of `Chain.wide` has a
++    weight for each offset between two sites. A rule in which a neuron reads each other site
++    then has as many weights as there are sites, and the sum of their sizes grows with the
++    model. With one cost of a weight for each size, the weights of such a rule then cost
++    more in a larger model (see the chain `guess` of `SHARED_CHAINS`). The facts of the
++    training then have the cost of a weight (`cost`).
++
+     With `late`, the first part 1 has no cost in this share of its steps: the cost then
+     grows to `cost` in the share `ramp` of the steps, and None is the share of `late`
+-    again. With `excite`, a weight from an inner neuron
++    again. With `bear`, the cost of these steps grows only in the steps in which the mean
++    error of the last steps is not above `bear`, and it falls as fast in the steps in which
++    this error is above 2 times `bear`. It stays as it is in a step in which a spare neuron
++    is on its way out: one that leaves at once does not hold it. `cost` is then the largest
++    cost. The facts have the share of it at the end of the first part 1 (`level`): the part
++    2, and a part 1 after it, have this share. `bear` needs `late`. With `excite`, a weight
++    from an inner neuron
+     to a neuron with a target stays from 0 to 1 in the parts 1 and 2, from the end of the
+     first step on: a first random weight can be above 1. The cost then makes this weight 1
+     and the input weights of the inner neuron small, and not the other way round: the output
+@@ -3180,6 +3211,13 @@ def learn(
+     if layout.plain and fade:
+         # `fade` counts the kinds of a site, and such a neuron is a kind of its own.
+         raise ValueError("A chain with a block with no sites (`plain`) has no `fade`.")
++    if split and sites is None:
++        raise ValueError("The cost for the sites together (`split`) needs shared weights.")
++    if split:
++        cost = cost / len(sites.spots)
++    if bear and not late:
++        raise ValueError("A cost that grows while the training is right (`bear`) needs `late`.")
++    state["level"] = 0.0 if bear else 1.0
+     ramp = late if ramp is None else ramp
+     if late and not ramp > 0:
+         raise ValueError("The cost grows in a share of the steps above 0 (`ramp`).")
+@@ -3491,6 +3529,7 @@ def learn(
+                 state["mistakes"] = torch.nonzero(far).ravel()
+                 if report is not None:
+                     fact = {"step": state["step"], "part": part, "loss": round(state["mean"], 4)}
++                    fact |= {"level": round(state["level"], 4)} if bear else {}
+                     report(fact | {"mistakes": len(state["mistakes"])})
+             index = torch.randint(count, (batch,), device=device, generator=generator)
+             if len(state["mistakes"]):
+@@ -3509,11 +3548,14 @@ def learn(
+             elif part == "adapt":
+                 loss = error
+             else:
+-                now = cost
+-                if wait:
++                now = cost * state["level"]
++                if wait and not bear:
+                     # With `ramp` as `late`, this is the same number as before `ramp`.
+                     grown = (step / (wait * number) - 1.0) * (wait / ramp)
+                     now = cost * min(1.0, max(0.0, grown))
++                elif wait and step >= wait * number and not fading:
++                    # The cost of the next step.
++                    state["level"] = _level(state["level"], state["mean"], bear, ramp * number)
+                 loss = error + now * sum(mass(table, name) for name, table in tables.items())
+             optimizer.zero_grad()
+             loss.backward()
+@@ -3647,7 +3689,7 @@ def learn(
+         hold["fixed"].clear()
+         return flawed
+ 
+-    facts = {"joined": 0, "rounds": []}
++    facts = {"joined": 0, "rounds": []} | ({"cost": cost} if split else {})
+ 
+     def cycle_of():
+         """Do the parts 2 and 3 of a cycle, and count the wrong examples. Return which
+@@ -3689,9 +3731,11 @@ def learn(
+         where, mistakes = stop.args
+         facts |= {"stopped": where, "mistakes": mistakes, "loss": round(state["mean"], 4)}
+         facts |= {"left": told} if fade else {}
++        facts |= {"level": round(state["level"], 4)} if bear else {}
+         return None, facts | {"in_use": {}}
+     facts["loss"] = round(state["mean"], 4)
+     facts |= {"left": told} if fade else {}
++    facts |= {"level": round(state["level"], 4)} if bear else {}
+     if not narrow:
+         return state["whole"], facts | {"in_use": {}}
+     wide = {name: table.detach().cpu().numpy().astype(np.int64) for name, table in tables.items()}
+diff --git a/tests/test_inner.py b/tests/test_inner.py
+index 518b040..32c228a 100644
+--- a/tests/test_inner.py
++++ b/tests/test_inner.py
+@@ -1744,6 +1744,78 @@ def test_the_unit_of_a_neuron_from_its_outputs():
+     assert torch.allclose(tables["sound"], torch.tensor([[0.6, 1.0, 0.31, 0.31, 0.0, 1.0]]))
+ 
+ 
++def test_the_cost_of_a_weight_for_the_sites_together(written, monkeypatch):
++    """With `split`, the cost of the size of a weight is the cost divided by the number of
++    the sites."""
++    layout = shared_layout(written, "maze")
++    given, targets = inner.examples(layout, inner.states_of("maze", SIZE, 30, 2000, 0, seed=3))
++    sites = inner._grid_sites(layout, SIZE.rows, SIZE.columns)
++    count, units, early = len(sites.spots), inner._units, []
++
++    def first(layout, tables, *more, **named):
++        early.append({name: table.detach().clone() for name, table in tables.items()})
++        return units(layout, tables, *more, **named)
++
++    monkeypatch.setattr(inner, "_units", first)
++    options = {name: value for name, value in inner.SHARED.items() if name != "tries"}
++    options |= {"steps": 60, "calm": 10, "harden": 10, "batch": 256, "check": 20}
++    options |= {"device": "cpu", "sites": sites, "give_up": 0.0}
++    soft, facts = [], []
++    for changes in ({"cost": 0.3, "split": True}, {"cost": 0.3 / count}, {"cost": 0.3}):
++        early.clear()
++        facts.append(inner.learn(layout, given, targets, **options | changes)[1])
++        soft.append(early[0])
++    together, divided, whole = soft
++    # The weights after the steps with fractions are those of a training with the cost of
++    # a weight, and not those of a training with the cost for the sites as this cost.
++    assert count == SIZE.rows * SIZE.columns == 12
++    assert all(torch.equal(together[name], divided[name]) for name in together)
++    assert any(not torch.equal(together[name], whole[name]) for name in together)
++    mass = [sum(float(table.abs().sum()) for table in tables.values()) for tables in soft]
++    assert mass[2] < mass[0]
++    # The facts have the cost of a weight.
++    assert facts[0]["cost"] == 0.3 / count and "cost" not in facts[1] | facts[2]
++    with pytest.raises(ValueError, match="needs shared weights"):
++        inner.learn(layout, given, targets, split=True, device="cpu")
++
++
++def test_the_cost_grows_while_the_training_is_right(written):
++    """With `bear`, the cost of the size of a weight grows while the mean error is not above
++    `bear`, and it falls while this error is above 2 times `bear`."""
++    assert inner._level(0.5, 0.01, 0.01, 100) == 0.51
++    assert inner._level(0.5, 0.015, 0.01, 100) == inner._level(0.5, 0.02, 0.01, 100) == 0.5
++    assert inner._level(0.5, 0.021, 0.01, 100) == 0.49
++    assert (inner._level(0.995, 0.0, 0.01, 100), inner._level(0.005, 1.0, 0.01, 100)) == (1, 0)
++    layout = shared_layout(written, "maze")
++    given, targets = inner.examples(layout, inner.states_of("maze", SIZE, 30, 2000, 0, seed=3))
++    sites = inner._grid_sites(layout, SIZE.rows, SIZE.columns)
++    options = {name: value for name, value in inner.SHARED.items() if name != "tries"}
++    options |= {"steps": 60, "calm": 10, "harden": 10, "batch": 256, "check": 20}
++    options |= {"device": "cpu", "sites": sites, "give_up": 0.0, "narrow": False}
++
++    def run(**changes):
++        reports = []
++        tables, facts = inner.learn(
++            layout, given, targets, **options | changes, report=reports.append
++        )
++        return tables, facts, [fact.get("level") for fact in reports if fact["part"] == "grow"]
++
++    # The cost starts after `late`, 18 of the 60 steps, and grows in 18 steps (`ramp`): with
++    # an error that is never above `bear`, it has two steps of them at the step 20.
++    assert (inner.SHARED["late"], "ramp" in inner.SHARED) == (0.3, False)
++    _, facts, levels = run(cost=0.3, bear=1e9)
++    assert levels == [round(2 / 18, 4), 1.0] and facts["level"] == 1.0
++    # With an error that is always above 2 times `bear`, the cost stays 0: the weights are
++    # those of a training with no cost.
++    none, facts, levels = run(cost=0.3, bear=1e-12)
++    assert levels == [0.0, 0.0] and facts["level"] == 0.0
++    free, facts, levels = run(cost=0.0)
++    assert levels == [None, None] and "level" not in facts
++    assert all(np.array_equal(none[name], free[name]) for name in free)
++    with pytest.raises(ValueError, match="needs `late`"):
++        run(cost=0.3, bear=0.01, late=0.0)
++
++
+ def test_gradient_descent_with_shared_weights(written, monkeypatch):
+     """Each class of weights has one value in each step, the weights from an inner neuron to
+     a neuron with a target stay from 0 to 1, and the stages make whole numbers."""
+@@ -1837,7 +1909,8 @@ def test_the_method_shared_does_some_trainings(written, monkeypatch):
+     few |= {"steps": 60, "calm": 10, "harden": 10, "batch": 256, "device": "cpu"}
+     learned, facts = inner.train(SIZE, written, ("sudoku", "maze"), FIRST, tries=3, seed=4, **few)
+     assert learned == {} and [fact["chain"] for fact in facts] == ["guess", "moves"]
+-    for fact, sites, cost in zip(facts, (16, 12), (1e-4, 1e-3), strict=True):
++    # The cost of `guess` is for its 16 cells together: 0.016 / 16.
++    for fact, sites, cost in zip(facts, (16, 12), (1e-3, 1e-3), strict=True):
+         assert fact["method"] == "shared" and not fact["exact"] and fact["sites"] == sites
+         assert (fact["cost"], fact["steps"], fact["spare"]) == (cost, 60, 2)
+         assert [one["seed"] for one in fact["tried"]] == [4, 1004, 2004]
+@@ -2507,11 +2580,15 @@ def test_a_block_that_reads_later_trains_with_examples_of_two_states(
+     assert inner.SHARED_CHAINS["maze"][0].tries is None
+     # The chain has options of its own for a training: they come after those of the
+     # method, and before those of the call. In the training, its two pick blocks are one.
+-    own = {"late": 0.05, "ramp": 0.25, "init": 0.3, "eps": 1e-3}
++    own = {"late": 0.05, "ramp": 0.25, "init": 0.3, "eps": 1e-3, "split": True}
+     assert dict(chain.options) == own and inner.SHARED_CHAINS["maze"][0].options == ()
+     assert (inner.SHARED["late"], inner.SHARED["init"]) == (0.3, 1.0)
+     assert {name: seen["options"][name] for name in own} == own
+-    assert (seen["options"]["cost"], seen["options"]["fade"]) == (chain.cost, 0.85) == (1e-4, 0.85)
++    assert (seen["options"]["cost"], seen["options"]["fade"]) == (chain.cost, 0.85)
++    # The cost of the chain is for the cells together: a thousandth for a weight in the
++    # small model, and about a fifth of it at 81 cells.
++    cells = len(seen["options"]["sites"].spots)
++    assert (cells, chain.cost / cells, round(chain.cost / 81, 6)) == (16, 1e-3, 0.000198)
+     assert [block.name for block in seen["layout"].blocks][2:] == ["pick_pair+pick_open", "branch"]
+     one = {"tries": 1, "late": 0.2}
+     inner.train(SIZE, written, ("sudoku",), FIRST, **few | one)

@@ -1,0 +1,29 @@
+{'sizes': '2,1,1,1', 'seed': '0', 'steps': '40000', 'hard': '0', 'cost': '1e-4', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 234031 wrong, 58 s | best whole: 317532 of 317531
+{'sizes': '2,1,1,1', 'seed': '0', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 204537 wrong, 57 s | best whole: 317532 of 317531
+{'sizes': '2,1,1,1', 'seed': '1', 'steps': '40000', 'hard': '0', 'cost': '1e-4', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 188451 wrong, 57 s | best whole: 317650 of 317649
+{'sizes': '2,1,1,1', 'seed': '1', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 251002 wrong, 57 s | best whole: 317650 of 317649
+{'sizes': '2,1,1,1', 'seed': '2', 'steps': '40000', 'hard': '0', 'cost': '1e-4', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 187187 wrong, 57 s | best whole: 317518 of 317517
+{'sizes': '2,1,1,1', 'seed': '2', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 206252 wrong, 57 s | best whole: 317518 of 317517
+{'sizes': '2,1,1,1', 'seed': '3', 'steps': '40000', 'hard': '0', 'cost': '1e-4', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 190119 wrong, 57 s | best whole: 317903 of 317902
+{'sizes': '2,1,1,1', 'seed': '3', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 237088 wrong, 57 s | best whole: 317903 of 317902
+{'sizes': '4,1,1,1', 'seed': '0', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 102300 wrong, 57 s | best whole: 317532 of 317531
+{'sizes': '8,4,4,2', 'seed': '0', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 10915 wrong, 57 s | best whole: 317532 of 317531
+{'sizes': '4,1,1,1', 'seed': '1', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 251968 wrong, 57 s | best whole: 317650 of 317649
+{'sizes': '8,4,4,2', 'seed': '1', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 10233 wrong, 57 s | best whole: 317650 of 317649
+{'sizes': '4,1,1,1', 'seed': '2', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 167095 wrong, 58 s | best whole: 317518 of 317517
+{'sizes': '8,4,4,2', 'seed': '2', 'steps': '40000', 'hard': '0', 'cost': '1e-3', 'rate': '0.01', 'made': '0', 'cross': '0', 'pull': '1.0', 'mend': '0'}
+  last soft: soft 39500: 2699 wrong, 59 s | best whole: 317518 of 317517
+exit 0
