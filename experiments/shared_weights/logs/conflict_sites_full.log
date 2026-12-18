@@ -1,0 +1,18 @@
+$ PYTHONPATH=../../src python conflict_sites.py size=full seeds=0,1,2 trainings=2
+a cause as a site: True, weights for the candidates of 0 or below: True
+full size, Chain(name='conflict', inner=('empty_cell', 'no_place'), taught=('sound',), cost=0.0001, steps=30000, method='shared', wide=(), reach=None, tight=(), alike=(), rest=None, fade=None, small=None, late=(), tries=None, loose=(), options=(), sites='digits', plain=('empty_cell',)), {'searches': 2000, 'random': 300000, 'few': 600000, 'spare': 4}, {'rate': 0.003, 'again': 1000, 'inhibit': True}
+classes of weights: {'empty_cell': 40, 'no_place': 40, 'sound': 9}
+{"seed": 0, "training": 0, "solved": true, "fits": true, "wrong": 0, "stopped": null, "mistakes": null, "in_use": {"no_place": 243, "empty_cell": 81}, "left": null, "seconds": 232.2}
+classes of weights: {'empty_cell': 40, 'no_place': 40, 'sound': 9}
+{"seed": 0, "training": 1, "solved": true, "fits": true, "wrong": 0, "stopped": null, "mistakes": null, "in_use": {"no_place": 243, "empty_cell": 81}, "left": null, "seconds": 233.6}
+seed 0: 2 of 2 trainings solved the chain
+classes of weights: {'empty_cell': 40, 'no_place': 40, 'sound': 9}
+{"seed": 1, "training": 0, "solved": true, "fits": true, "wrong": 0, "stopped": null, "mistakes": null, "in_use": {"no_place": 243, "empty_cell": 81}, "left": null, "seconds": 218.0}
+classes of weights: {'empty_cell': 40, 'no_place': 40, 'sound': 9}
+{"seed": 1, "training": 1, "solved": true, "fits": true, "wrong": 0, "stopped": null, "mistakes": null, "in_use": {"no_place": 243, "empty_cell": 81}, "left": null, "seconds": 209.1}
+seed 1: 2 of 2 trainings solved the chain
+classes of weights: {'empty_cell': 40, 'no_place': 40, 'sound': 9}
+{"seed": 2, "training": 0, "solved": false, "fits": false, "wrong": null, "stopped": "the search", "mistakes": 114113, "in_use": {}, "left": null, "seconds": 50.7}
+classes of weights: {'empty_cell': 40, 'no_place': 40, 'sound': 9}
+{"seed": 2, "training": 1, "solved": true, "fits": true, "wrong": 0, "stopped": null, "mistakes": null, "in_use": {"no_place": 243, "empty_cell": 81}, "left": null, "seconds": 171.5}
+seed 2: 1 of 2 trainings solved the chain

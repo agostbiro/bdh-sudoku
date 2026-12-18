@@ -1,0 +1,5 @@
+$ PYTHONPATH=../../src python conflict_causes.py size=full seeds=0,1,2 examples=calm
+full size, sites `causes`, {'searches': 2000, 'random': 300000, 'few': 600000, 'spare': 4, 'seed': 0}
+seed 0: 114996 examples, {'sites': 324, 'asked': 401002, 'made': 3240}, 6.1 s, the causes are the 81 cells and the 243 units with a digit: True
+seed 1: 113848 examples, {'sites': 324, 'asked': 400933, 'made': 3240}, 6.5 s, the causes are the 81 cells and the 243 units with a digit: True
+seed 2: 114316 examples, {'sites': 324, 'asked': 377439, 'made': 3240}, 5.6 s, the causes are the 81 cells and the 243 units with a digit: True

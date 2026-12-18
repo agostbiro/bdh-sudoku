@@ -1,0 +1,6 @@
+sudoku guess (shared): solved, 0 of 965874 examples wrong, 0 of 192566 test examples wrong, 0 of 192566 test examples of two states wrong, inner neurons in use: 81 of 81 pick_open, 81 of 81 pick_pair, 81 of 81 pair, 81 of 81 open, 162 of 162 two_up+three_up, 0 repair cycles, 612.1 s, 1 trainings
+    {'seed': 0, 'fits': True, 'wrong': 0}
+puzzles of train.csv, a sample of 0.05: {'puzzles': 65536, 'stopped': 65536, 'solved': 65536, 'same_as_alone': 65536, 'compared_guesses': 2000, 'same_guesses': 2000}
+puzzles of train.csv, a sample of 0.05: {'puzzles': 131072, 'stopped': 131072, 'solved': 131072, 'same_as_alone': 131072, 'compared_guesses': 2000, 'same_guesses': 2000}
+puzzles of train.csv, a sample of 0.05: {'puzzles': 191600, 'stopped': 191600, 'solved': 191600, 'same_as_alone': 191600, 'compared_guesses': 2000, 'same_guesses': 2000}
+946 s

@@ -1,0 +1,11 @@
+$ PYTHONPATH=../../src python module_run.py sudoku chain=conflict size=full seeds=0,1,2
+sudoku, full size, Chain(name='conflict', inner=('empty_cell', 'no_place'), taught=('sound',), cost=0.0001, steps=30000, method='shared', wide=(), reach=None, tight=(), alike=(), rest=None, fade=None, small=None, late=(), tries=None, loose=(), options=(('rate', 0.003), ('again', 1000), ('inhibit', True), ('below', True)), sites='causes', plain=()), {'searches': 2000, 'random': 300000, 'few': 600000, 'spare': 4}, {}
+seed 0: sudoku conflict (shared): solved, 0 of 965874 examples wrong, 0 of 192566 test examples wrong, inner neurons in use: 324 of 324 empty_cell+no_place, 0 repair cycles, 94.1 s, 1 trainings
+    {'seed': 0, 'fits': True, 'wrong': 0}
+    the tables are the hand-written ones, with the inner neurons in other places: True
+seed 1: sudoku conflict (shared): solved, 0 of 964758 examples wrong, 0 of 193101 test examples wrong, inner neurons in use: 324 of 324 empty_cell+no_place, 0 repair cycles, 100.9 s, 1 trainings
+    {'seed': 1, 'fits': True, 'wrong': 0}
+    the tables are the hand-written ones, with the inner neurons in other places: True
+seed 2: sudoku conflict (shared): solved, 0 of 965122 examples wrong, 0 of 193355 test examples wrong, inner neurons in use: 324 of 324 empty_cell+no_place, 0 repair cycles, 92.5 s, 1 trainings
+    {'seed': 2, 'fits': True, 'wrong': 0}
+    the tables are the hand-written ones, with the inner neurons in other places: True

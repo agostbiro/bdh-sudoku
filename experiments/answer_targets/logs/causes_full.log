@@ -1,0 +1,23 @@
+$ CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTHONPATH=../../src python causes.py size=full counts=50,100,150,200,500,2000 seeds=0,1,2 roles=1
+full size, counts=[50, 100, 150, 200, 500, 2000], fresh=400
+{"seed": 0, "answers": 50, "fresh_same": 0, "failed": "A candidate is in no answer: the search needs more answers.", "seconds": 9.1}
+{"seed": 0, "answers": 100, "fresh_same": 0, "failed": "A candidate is in no answer: the search needs more answers.", "seconds": 9.5}
+{"seed": 0, "answers": 150, "fresh_same": 0, "distinct": 150, "pairs_apart": 49174, "steps": 2952, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.2}
+{"seed": 0, "answers": 200, "fresh_same": 0, "distinct": 200, "pairs_apart": 30401, "steps": 2600, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.6}
+{"seed": 0, "answers": 500, "fresh_same": 0, "distinct": 500, "pairs_apart": 10650, "steps": 2511, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.0}
+{"seed": 0, "answers": 2000, "fresh_same": 0, "distinct": 2000, "pairs_apart": 10206, "steps": 2511, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 10.0}
+roles {"seed": 0, "answers": 2000, "states": 31572, "differ": {"sound": 0, "naked": 0, "hidden": 0, "causes": 0}, "seconds": 2.6}
+{"seed": 1, "answers": 50, "fresh_same": 0, "failed": "A candidate is in no answer: the search needs more answers.", "seconds": 9.2}
+{"seed": 1, "answers": 100, "fresh_same": 0, "distinct": 100, "pairs_apart": 82063, "steps": 8448, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.3}
+{"seed": 1, "answers": 150, "fresh_same": 0, "distinct": 150, "pairs_apart": 48895, "steps": 2952, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.4}
+{"seed": 1, "answers": 200, "fresh_same": 0, "distinct": 200, "pairs_apart": 31162, "steps": 2624, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.2}
+{"seed": 1, "answers": 500, "fresh_same": 0, "distinct": 500, "pairs_apart": 10751, "steps": 2511, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.7}
+{"seed": 1, "answers": 2000, "fresh_same": 0, "distinct": 2000, "pairs_apart": 10206, "steps": 2511, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.5}
+roles {"seed": 1, "answers": 2000, "states": 31251, "differ": {"sound": 0, "naked": 0, "hidden": 0, "causes": 0}, "seconds": 2.6}
+{"seed": 2, "answers": 50, "fresh_same": 0, "failed": "A candidate is in no answer: the search needs more answers.", "seconds": 9.0}
+{"seed": 2, "answers": 100, "fresh_same": 0, "distinct": 100, "pairs_apart": 82447, "steps": 8950, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.5}
+{"seed": 2, "answers": 150, "fresh_same": 0, "distinct": 150, "pairs_apart": 48148, "steps": 2933, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.5}
+{"seed": 2, "answers": 200, "fresh_same": 0, "distinct": 200, "pairs_apart": 30223, "steps": 2618, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.1}
+{"seed": 2, "answers": 500, "fresh_same": 0, "distinct": 500, "pairs_apart": 10694, "steps": 2511, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.6}
+{"seed": 2, "answers": 2000, "fresh_same": 0, "distinct": 2000, "pairs_apart": 10206, "steps": 2511, "causes": 324, "sizes": [9], "known": true, "fresh_misfits": 0, "seconds": 9.4}
+roles {"seed": 2, "answers": 2000, "states": 31490, "differ": {"sound": 0, "naked": 0, "hidden": 0, "causes": 0}, "seconds": 2.6}

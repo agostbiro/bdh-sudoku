@@ -5,10 +5,14 @@ same order of the guesses. Thus it makes the same guesses and takes back the sam
 
 The search keeps one table `alive` (cells, side). An entry is True if the digit is still a
 candidate of the cell.
+
+With an order of the classes of `choice.py`, the search chooses its guess as the model of
+`circuit.build` with this order does.
 """
 
 import numpy as np
 
+from bdh_sudoku.backtracking import choice
 from bdh_sudoku.backtracking.circuit import units
 
 
@@ -36,13 +40,16 @@ def _propagate(alive, unit_cells, peers):
         alive[:] = new
 
 
-def search(clues, order=3, events=None):
+def search(clues, order=3, events=None, classes=None):
     """Return the solution (cells,), the number of guesses and the number taken back.
 
     The solution is None if the puzzle has no solution. If `events` is a list, the search adds
     each guess to it as ("guess", cell, digit) and each guess that it takes back as
-    ("back", cell, digit), in their order. The cells and the digits count from 0.
+    ("back", cell, digit), in their order. The cells and the digits count from 0. With
+    `classes`, the guess is that of `choice.choose` with this order of the classes.
     """
+    if classes is not None:
+        classes = choice.checked(classes)
     side = order * order
     cells = side * side
     unit_cells = units(order)
@@ -74,9 +81,12 @@ def search(clues, order=3, events=None):
             counts = alive.sum(axis=1)
             if (counts == 1).all():
                 return (alive.argmax(axis=1) + 1).astype(np.uint8), pushes, pops
-            pairs = np.flatnonzero(counts == 2)
-            cell = pairs[0] if len(pairs) else np.flatnonzero(counts > 1)[0]
-            digit = alive[cell].argmax()
+            if classes is not None:
+                cell, digit = choice.choose(alive, order, classes)
+            else:
+                pairs = np.flatnonzero(counts == 2)
+                cell = pairs[0] if len(pairs) else np.flatnonzero(counts > 1)[0]
+                digit = alive[cell].argmax()
             stack.append((alive.copy(), (cell, digit)))
             pushes += 1
             events.append(("guess", int(cell), int(digit)))
