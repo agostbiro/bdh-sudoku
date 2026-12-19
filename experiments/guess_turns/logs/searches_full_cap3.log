@@ -1,0 +1,7 @@
+$ CUDA_VISIBLE_DEVICES= PYTHONPATH=../../src python searches.py log=count_full_cap3 puzzles=20000 turns=last workers=24
+log count_full_cap3, 19955 puzzles, 45 left out, seed 0
+{"rule": "present", "check": {"puzzles": 19955, "guesses": 1141649, "backs": 1087032, "solved": 19955, "capped": 0}}
+{"rule": "hand", "check": {"puzzles": 19955, "guesses": 617069, "backs": 565560, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 0, "turn": 3, "cap": 3, "classes": 7, "check": {"puzzles": 19955, "guesses": 735160, "backs": 684080, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 1, "turn": 3, "cap": 3, "classes": 7, "check": {"puzzles": 19955, "guesses": 738097, "backs": 687083, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 2, "turn": 3, "cap": 3, "classes": 6, "check": {"puzzles": 19955, "guesses": 790651, "backs": 739899, "solved": 19955, "capped": 0}}

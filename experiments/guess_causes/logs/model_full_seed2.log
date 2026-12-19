@@ -1,0 +1,4 @@
+$ CUDA_VISIBLE_DEVICES= PYTHONPATH=../../src python model.py size=full puzzles=20000 seed=2 compare=500
+full size, 19925 puzzles, 75 left out, seed 2, limit 4000000
+{"classes": null, "neurons": 12178, "weights": 243700, "puzzles": 19925, "stopped": 19925, "right": 19925, "same_answer": 19925, "guesses": 1128516, "backs": 1073953, "rounds": 66304141, "x_active": 0.0798, "y_active": 0.0318, "seconds": 8.3}
+{"classes": ["both", "cell", "place", "open"], "neurons": 17204, "weights": 294817, "puzzles": 19925, "stopped": 19925, "right": 19925, "same_answer": 19925, "guesses": 617776, "backs": 566452, "rounds": 38083118, "x_active": 0.0731, "y_active": 0.0406, "compared": 500, "same_guesses": 500, "seconds": 27.9}
