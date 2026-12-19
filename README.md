@@ -607,4 +607,13 @@ This command does one test that uses the GPU. The first command does not start i
 make gpu-tests
 ```
 
-For each pull request, GitHub starts the CPU tests.
+For each pull request, GitHub starts the CPU tests. It runs them in 16 parts, side by side, and
+each test is in exactly one part. The option `--part` of pytest runs one part: `--part=3/16` is
+the third of 16 parts. The tests of a file stay in one part, and the parts take about the same
+time: the split uses the seconds of the test files and of their long test functions in
+`tests/part_times.json`. Only a file that takes longer than one part is cut. This command
+measures the seconds again:
+
+```bash
+make part-times
+```

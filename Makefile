@@ -151,3 +151,7 @@ tests: ## Do the tests that use only the CPU.
 
 gpu-tests: ## Do the test that uses the GPU.
 	$(DC) python -m pytest -m gpu
+
+.PHONY: part-times
+part-times: ## Measure the seconds of each test file, for the parts of the tests on GitHub.
+	$(DC) python -m pytest --write-part-times=tests/part_times.json
