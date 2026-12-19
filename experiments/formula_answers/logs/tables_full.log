@@ -1,0 +1,4 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python tables.py size=full seeds=103 device=cuda
+full size, {'random': 300000, 'few': 600000}, device cuda, lesson 2000
+{"seed": 103, "chain": "conflict", "block": "sound", "places": true, "weights": {"empty": {"learned": {"-2": 240}, "hand": {"-1": 240}}, "on": {"learned": {"1": 1}, "hand": {"1": 1}}}}
+{"seed": 103, "solved": 4, "blocks": 7, "other": ["sound"]}

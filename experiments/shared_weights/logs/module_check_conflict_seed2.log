@@ -1,0 +1,7 @@
+$ PYTHONPATH=../../src python module_check.py sudoku 0.05 2 chains=conflict
+sudoku conflict (shared): solved, 0 of 965122 examples wrong, 0 of 193355 test examples wrong, inner neurons in use: 324 of 324 empty_cell+no_place, 0 repair cycles, 93.9 s, 1 trainings
+    {'seed': 2, 'fits': True, 'wrong': 0}
+puzzles of train.csv, a sample of 0.05: {'puzzles': 65536, 'stopped': 65536, 'solved': 65536, 'same_as_alone': 65536, 'compared_guesses': 2000, 'same_guesses': 2000}
+puzzles of train.csv, a sample of 0.05: {'puzzles': 131072, 'stopped': 131072, 'solved': 131072, 'same_as_alone': 131072, 'compared_guesses': 2000, 'same_guesses': 2000}
+puzzles of train.csv, a sample of 0.05: {'puzzles': 191600, 'stopped': 191600, 'solved': 191600, 'same_as_alone': 191600, 'compared_guesses': 2000, 'same_guesses': 2000}
+424 s

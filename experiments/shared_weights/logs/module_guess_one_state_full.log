@@ -1,0 +1,4 @@
+sudoku, full size, Chain(name='guess', inner=('counters', 'kinds', 'pick_pair', 'pick_open'), taught=('branch',), cost=0.001, steps=40000, method='shared', wide=('pick_pair', 'pick_open'), reach=None, tight=(), alike=('counters',), rest=None, fade=0.85, small=None), {'searches': 2000, 'random': 300000, 'few': 600000, 'spare': 4}, {}
+seed 0: sudoku guess (shared): solved, 0 of 965874 examples wrong, 0 of 192566 test examples wrong, inner neurons in use: 81 of 81 pick_open, 81 of 81 pick_pair, 81 of 81 pair, 81 of 81 open, 162 of 162 two_up+three_up, 0 repair cycles, 902.0 s, 2 trainings
+    {'seed': 0, 'fits': False, 'stopped': 'the search'}
+    {'seed': 1000, 'fits': True, 'wrong': 0}

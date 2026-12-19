@@ -1,0 +1,12 @@
+sudoku, small size, Chain(name='guess', inner=('counters', 'kinds', 'pick_pair', 'pick_open'), taught=('branch',), cost=0.0001, steps=40000, method='shared', wide=('pick_pair', 'pick_open'), reach=None, tight=(), alike=('counters',), rest=None, fade=0.85, small=None, late=('branch',), tries=24, loose=('pick_pair', 'pick_open'), options=(('late', 0.05), ('ramp', 0.25), ('init', 0.3), ('eps', 0.001))), {'searches': 2000, 'random': 200000, 'few': 100000, 'spare': 4}, {}
+seed 0: sudoku guess (shared): solved, 0 of 315483 examples wrong, 0 of 63059 test examples wrong, 0 of 63059 test examples of two states wrong, inner neurons in use: 16 of 16 pick_open, 16 of 16 pick_pair, 16 of 16 pair, 16 of 16 open, 32 of 32 two_up+three_up, 0 repair cycles, 118.8 s, 1 trainings
+    {'seed': 0, 'fits': True, 'wrong': 0}
+seed 1: sudoku guess (shared): solved, 0 of 315601 examples wrong, 0 of 63081 test examples wrong, 0 of 63081 test examples of two states wrong, inner neurons in use: 16 of 16 pick_open, 16 of 16 pick_pair, 16 of 16 pair, 16 of 16 open, 32 of 32 two_up+three_up, 0 repair cycles, 171.3 s, 2 trainings
+    {'seed': 1, 'fits': False, 'stopped': 'the search'}
+    {'seed': 1001, 'fits': True, 'wrong': 0}
+seed 2: sudoku guess (shared): solved, 0 of 315469 examples wrong, 0 of 63109 test examples wrong, 0 of 63109 test examples of two states wrong, inner neurons in use: 16 of 16 pick_open, 16 of 16 pick_pair, 16 of 16 pair, 16 of 16 open, 32 of 32 two_up+three_up, 0 repair cycles, 469.1 s, 5 trainings
+    {'seed': 2, 'fits': False, 'stopped': 'the stage of counters'}
+    {'seed': 1002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 2002, 'fits': False, 'stopped': 'the search'}
+    {'seed': 3002, 'fits': False, 'stopped': 'the fade'}
+    {'seed': 4002, 'fits': True, 'wrong': 0}

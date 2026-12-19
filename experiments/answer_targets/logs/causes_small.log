@@ -1,0 +1,26 @@
+$ CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTHONPATH=../../src python causes.py size=small counts=10,20,30,50,100,200,2000 seeds=0,1,2 roles=1
+small size, counts=[10, 20, 30, 50, 100, 200, 2000], fresh=400
+{"seed": 0, "answers": 10, "fresh_same": 61, "failed": "A candidate is in no answer: the search needs more answers.", "seconds": 0.0}
+{"seed": 0, "answers": 20, "fresh_same": 106, "distinct": 18, "pairs_apart": 762, "steps": 245, "causes": 85, "sizes": [4, 5], "known": false, "fresh_misfits": 2323, "seconds": 0.0}
+{"seed": 0, "answers": 30, "fresh_same": 124, "distinct": 23, "pairs_apart": 606, "steps": 199, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 0, "answers": 50, "fresh_same": 187, "distinct": 38, "pairs_apart": 419, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 0, "answers": 100, "fresh_same": 280, "distinct": 63, "pairs_apart": 326, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 0, "answers": 200, "fresh_same": 379, "distinct": 89, "pairs_apart": 320, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 0, "answers": 2000, "fresh_same": 400, "distinct": 96, "pairs_apart": 320, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.2}
+roles {"seed": 0, "answers": 2000, "states": 26504, "differ": {"sound": 0, "naked": 0, "hidden": 0, "causes": 0}, "seconds": 0.6}
+{"seed": 1, "answers": 10, "fresh_same": 39, "failed": "A candidate is in no answer: the search needs more answers.", "seconds": 0.0}
+{"seed": 1, "answers": 20, "fresh_same": 57, "distinct": 15, "pairs_apart": 919, "steps": 1198, "causes": 402, "sizes": [4, 5, 6, 7, 8, 9], "known": false, "fresh_misfits": 76359, "seconds": 0.0}
+{"seed": 1, "answers": 30, "fresh_same": 93, "distinct": 22, "pairs_apart": 642, "steps": 214, "causes": 65, "sizes": [4], "known": false, "fresh_misfits": 168, "seconds": 0.0}
+{"seed": 1, "answers": 50, "fresh_same": 155, "distinct": 38, "pairs_apart": 418, "steps": 193, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 1, "answers": 100, "fresh_same": 240, "distinct": 59, "pairs_apart": 331, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 1, "answers": 200, "fresh_same": 344, "distinct": 83, "pairs_apart": 322, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 1, "answers": 2000, "fresh_same": 400, "distinct": 96, "pairs_apart": 320, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.2}
+roles {"seed": 1, "answers": 2000, "states": 26438, "differ": {"sound": 0, "naked": 0, "hidden": 0, "causes": 0}, "seconds": 0.6}
+{"seed": 2, "answers": 10, "fresh_same": 38, "failed": "A candidate is in no answer: the search needs more answers.", "seconds": 0.0}
+{"seed": 2, "answers": 20, "fresh_same": 79, "failed": "A candidate is in no answer: the search needs more answers.", "seconds": 0.0}
+{"seed": 2, "answers": 30, "fresh_same": 108, "distinct": 23, "pairs_apart": 661, "steps": 206, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 2, "answers": 50, "fresh_same": 173, "distinct": 37, "pairs_apart": 434, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 2, "answers": 100, "fresh_same": 273, "distinct": 63, "pairs_apart": 330, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 2, "answers": 200, "fresh_same": 380, "distinct": 89, "pairs_apart": 320, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.0}
+{"seed": 2, "answers": 2000, "fresh_same": 400, "distinct": 96, "pairs_apart": 320, "steps": 192, "causes": 64, "sizes": [4], "known": true, "fresh_misfits": 0, "seconds": 0.2}
+roles {"seed": 2, "answers": 2000, "states": 26503, "differ": {"sound": 0, "naked": 0, "hidden": 0, "causes": 0}, "seconds": 0.6}

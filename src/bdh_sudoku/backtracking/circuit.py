@@ -9,6 +9,16 @@ of three things. If a cell or a unit has no place for a digit, it goes back one 
 is open, it guesses a digit and goes down one level. If not, the grid is solved and the model
 stops changing.
 
+The guess is the smallest digit of the first cell with 2 candidates, or of the first open cell
+if no cell has 2. With an order of the classes of `choice.py`, `build` gives a second form of
+the model: the neurons of `choice.wire` choose the guess, with a rule that reads the four causes
+of each candidate. With a score of `scored.py`, the neurons of `scored.wire` choose the guess:
+the first candidate of the best class of a learned cost. With a rule of `relayed.py`, the
+neurons of `relayed.wire` choose it: the layout of that net comes from the graph of the causes.
+With a form of `relayed.py`, the model has the neurons of that net with no score: a training
+then gives it weights, and no neuron (`trained.wire`).
+The search and its memory are the same, but for the rounds that the search waits for a rest.
+
 The model reads the puzzle as a sequence of tokens, one token in each round: the digit of each
 cell, 0 for an empty cell. Two embedding tables and an encoder make neuron activity from a token
 (see `parts.read_grid`). A token with a digit makes one `clue` neuron active, and the Hebbian
@@ -90,29 +100,72 @@ def units(order):
     return np.concatenate([cells, cells.T, boxes])
 
 
-def build(order=3):
-    """Return the model for a Sudoku whose boxes have the side `order`."""
+def build(order=3, classes=None, score=None, form=None):
+    """Return the model for a Sudoku whose boxes have the side `order`. With `classes`, an
+    order of the classes of `choice.py`, the model chooses its guess with the four causes of
+    a candidate. With `score`, a `scored.Score` or a `relayed.Rule`, it chooses the guess
+    with a learned cost of each candidate. With `form`, a `relayed.Form`, it has the neurons
+    of the net of `relayed.py` for this form (`rules`)."""
     side = order * order
     cells = side * side
     c = Circuit(side + 1, cells)
     # The start neuron is active only in the round that reads the token of the last cell. Then
     # the bias neuron has an output, and `begin` gives three pulses, one after the other.
     begin = parts.begin(c, 3)
-    clue = rules(c, begin, order)
+    clue = rules(c, begin, order, classes=classes, score=score, form=form)
     # A clue neuron is active only in the round that reads the token of its cell, if the token
     # has its digit.
     parts.read_grid(c, clue, side, side)
     return c.model()
 
 
-def rules(c, begin, order=3, search=None):
+def rules(c, begin, order=3, search=None, classes=None, score=None, form=None):
     """Give a circuit the rules of Sudoku and the search. Return the `clue` neurons.
 
     `c` is a `parts.Circuit` or a `parts.Task`, and `begin` has its three pulses of
     `parts.begin`. The caller must make the neuron `clue[cell, digit - 1]` active for one round
     for each clue of the puzzle, before the start neuron of `c` is active. With `search`, the
     task uses this search of a circuit with more than one task, and makes no search of its own.
+    With `classes`, an order of the classes of `choice.py`, the neurons of `choice.wire` choose
+    the guess, and the circuit has no group `pair`, `open`, `pick_pair` and `pick_open`.
+    With `score`, a `scored.Score`, the neurons of `scored.wire` choose it, and the circuit
+    has no group `two_up` and `three_up` either. With a `relayed.Rule` as `score`, the neurons
+    of `relayed.wire` choose it, and the search waits `relayed.MORE` rounds longer for a rest:
+    a search that some tasks share must wait as long (`parts.Search.window`), and a shorter
+    one is a `ValueError`. So is a rule whose graph does not have the causes of the Sudoku of
+    this order, in the order of the candidates of the model. A circuit has one rule of the
+    guess: `classes` and `score` together are a `ValueError`.
+
+    With `form`, a `relayed.Form`, the circuit has the neurons of the net of `relayed.py`
+    for this form, and not only those that a score needs. With no score, its weights are
+    those of the rule with no weight for the causes of the Sudoku (`relayed.flat`,
+    `answers.known_causes`): the guess is the first open candidate. A form with `classes`,
+    or with a score that is no `relayed.Rule`, is a `ValueError`.
     """
+    if classes is not None and score is not None:
+        raise ValueError("A model has an order of the classes or a score, and not both.")
+    window, graph_rule = WINDOW, False
+    if score is not None or form is not None:
+        # `scored` and `relayed` read this module.
+        from bdh_sudoku.backtracking import relayed, scored
+
+        graph_rule = score is None or isinstance(score, relayed.Rule)
+        if form is not None and (classes is not None or not graph_rule):
+            raise ValueError("A form is for a model with the net of `relayed.py`.")
+        if graph_rule and search is not None and search.window < WINDOW + relayed.MORE:
+            raise ValueError("A rule of `relayed.py` needs a search that waits longer.")
+        if graph_rule:
+            # The search reads `can_branch` as "a cell has 2 or more candidates": that is
+            # an open candidate only with the causes of the Sudoku of this model.
+            from bdh_sudoku.backtracking import answers  # `answers` reads this module.
+
+            known = answers.known_causes(order)
+            if score is None:
+                score = relayed.flat(relayed.Graph(known, (order * order) ** 3))
+            # Each cause one time: a graph with a cause two times has more neurons.
+            mine = sorted(sorted(cause) for cause in score.graph.found)
+            if mine != sorted(sorted(cause) for cause in known):
+                raise ValueError("A rule of `relayed.py` needs the causes of this Sudoku.")
     side = order * order
     cells = side * side
     levels = cells + 1
@@ -175,33 +228,43 @@ def rules(c, begin, order=3, search=None):
     g.excite(sound, no_place, -1)
 
     # --- The choice of the next guess -------------------------------------------------------
-    # `two_up` is positive if a cell has 2 or more candidates, `three_up` if it has 3 or more.
-    two_up = plain("two_up", cells)
-    three_up = plain("three_up", cells)
-    for counter, least in ((two_up, 2), (three_up, 3)):
-        g.excite(counter[:, None], cand)
-        g.excite(counter, one, 1 - least)
-    pair = plain("pair", cells)  # The cell has exactly 2 candidates.
-    opened = plain("open", cells)  # The cell has 2 or more candidates.
-    g.excite(pair, two_up)
-    g.excite(pair, three_up, -side)
-    g.excite(opened, two_up)
-    g.excite(opened, three_up, -1)
-    # The first cell with 2 candidates wins. If there is none, the first open cell wins. A cell
-    # with a smaller number inhibits each later cell.
-    pick_pair = plain("pick_pair", cells)
-    pick_open = plain("pick_open", cells)
-    g.excite_matrix(pick_pair, pair, parts.first_of(cells))
-    g.excite_matrix(pick_open, opened, parts.first_of(cells))
-    g.excite(pick_open[:, None], pair[None, :], -1)
-    # The guess is the smallest alive digit of the cell that won.
-    branch = plain("branch", cells, side)
-    g.excite_matrix(branch, cand, np.kron(same_cell, parts.first_of(side)))
-    g.excite(branch, pick_pair[:, None])
-    g.excite(branch, pick_open[:, None])
-    g.excite(branch, one, -1)
-    can_branch = plain("can_branch")
-    g.excite(can_branch, branch)
+    if graph_rule:
+        branch, can_branch = relayed.wire(c, cand, score, form)
+        window += relayed.MORE
+    elif score is not None:
+        branch, can_branch = scored.wire(c, cand, order, score)
+    elif classes is not None:
+        from bdh_sudoku.backtracking import choice  # `choice` reads this module.
+
+        branch, can_branch = choice.wire(c, cand, order, classes)
+    else:
+        # `two_up` is positive if a cell has 2 or more candidates, `three_up` if it has 3 or more.
+        two_up = plain("two_up", cells)
+        three_up = plain("three_up", cells)
+        for counter, least in ((two_up, 2), (three_up, 3)):
+            g.excite(counter[:, None], cand)
+            g.excite(counter, one, 1 - least)
+        pair = plain("pair", cells)  # The cell has exactly 2 candidates.
+        opened = plain("open", cells)  # The cell has 2 or more candidates.
+        g.excite(pair, two_up)
+        g.excite(pair, three_up, -side)
+        g.excite(opened, two_up)
+        g.excite(opened, three_up, -1)
+        # The first cell with 2 candidates wins. If there is none, the first open cell wins. A cell
+        # with a smaller number inhibits each later cell.
+        pick_pair = plain("pick_pair", cells)
+        pick_open = plain("pick_open", cells)
+        g.excite_matrix(pick_pair, pair, parts.first_of(cells))
+        g.excite_matrix(pick_open, opened, parts.first_of(cells))
+        g.excite(pick_open[:, None], pair[None, :], -1)
+        # The guess is the smallest alive digit of the cell that won.
+        branch = plain("branch", cells, side)
+        g.excite_matrix(branch, cand, np.kron(same_cell, parts.first_of(side)))
+        g.excite(branch, pick_pair[:, None])
+        g.excite(branch, pick_open[:, None])
+        g.excite(branch, one, -1)
+        can_branch = plain("can_branch")
+        g.excite(can_branch, branch)
 
     # --- The control ------------------------------------------------------------------------
     # `parts.Search` has the stack of levels and the detector of a rest. A write of `elim` is
@@ -210,7 +273,7 @@ def rules(c, begin, order=3, search=None):
     # - a guess, if the grid has no conflict and a cell is open,
     # - a step back, if the grid has a conflict,
     # - a stop, if the grid has no conflict and no open cell.
-    search = parts.search_for(c, levels, begin, WINDOW, search)
+    search = parts.search_for(c, levels, begin, window, search)
     search.writes(elim)
     search.guess_if(yes=[can_branch, sound])
     search.back_if(no=[sound])

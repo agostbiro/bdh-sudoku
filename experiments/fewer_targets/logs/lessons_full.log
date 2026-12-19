@@ -1,0 +1,3 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python steps.py size=full counts=2000 seeds=10,11,12,13,14,15,110,111,112,113,114,115
+full size, 16 rows, 16 columns, seeds 10,11,12,13,14,15,110,111,112,113,114,115
+{"mazes": 2000, "draws": 12, "rule": 12, "no_links": 0, "strays": 0, "other": 0, "needs_most": 256, "needs_grid": 256, "seconds": 13.0}

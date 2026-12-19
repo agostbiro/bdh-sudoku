@@ -1,0 +1,14 @@
+$ PYTHONPATH=../../src python look.py tables/full_causes_no_searches size=full
+seed0_training0.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed0_training1.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed0_training2.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed0_training3.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed1_training0.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed1_training1.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed1_training2.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed1_training3.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed2_training0.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed2_training1.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed2_training2.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+seed2_training3.npz: {"box": 81, "cell": 81, "column": 81, "row": 81}
+12 files: {"box": 81, "cell": 81, "column": 81, "row": 81}

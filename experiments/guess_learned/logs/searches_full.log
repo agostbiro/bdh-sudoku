@@ -1,0 +1,13 @@
+$ CUDA_VISIBLE_DEVICES= PYTHONPATH=../../src python searches.py log=train_full puzzles=20000 workers=40
+log train_full, 19955 puzzles, 45 left out, seed 0
+{"rule": "present", "check": {"puzzles": 19955, "guesses": 1141649, "backs": 1087032, "solved": 19955, "capped": 0}}
+{"rule": "hand", "check": {"puzzles": 19955, "guesses": 617069, "backs": 565560, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 0, "turn": 0, "marks": 27, "levels": 15, "check": {"puzzles": 19955, "guesses": 697754, "backs": 649020, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 0, "turn": 1, "marks": 31, "levels": 15, "check": {"puzzles": 19955, "guesses": 598689, "backs": 551070, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 0, "turn": 2, "marks": 23, "levels": 15, "check": {"puzzles": 19955, "guesses": 559458, "backs": 510377, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 1, "turn": 0, "marks": 32, "levels": 15, "check": {"puzzles": 19955, "guesses": 719468, "backs": 671628, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 1, "turn": 1, "marks": 31, "levels": 15, "check": {"puzzles": 19955, "guesses": 586641, "backs": 538671, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 1, "turn": 2, "marks": 27, "levels": 15, "check": {"puzzles": 19955, "guesses": 583924, "backs": 535778, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 2, "turn": 0, "marks": 27, "levels": 15, "check": {"puzzles": 19955, "guesses": 706907, "backs": 658245, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 2, "turn": 1, "marks": 29, "levels": 15, "check": {"puzzles": 19955, "guesses": 585754, "backs": 537673, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 2, "turn": 2, "marks": 30, "levels": 15, "check": {"puzzles": 19955, "guesses": 589792, "backs": 541702, "solved": 19955, "capped": 0}}

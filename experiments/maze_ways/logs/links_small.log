@@ -1,0 +1,9 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python links.py size=small counts=5,10,20,50,100,300,2000 draws=40
+small size, 3 rows, 4 columns, draws 40
+{"mazes": 5, "draws": 40, "known": 0, "misfits": 33, "other": 7, "links_least": 8, "links_grid": 34, "seconds": 0.0}
+{"mazes": 10, "draws": 40, "known": 0, "misfits": 31, "other": 9, "links_least": 16, "links_grid": 34, "seconds": 0.0}
+{"mazes": 20, "draws": 40, "known": 0, "misfits": 29, "other": 11, "links_least": 25, "links_grid": 34, "seconds": 0.0}
+{"mazes": 50, "draws": 40, "known": 30, "misfits": 8, "other": 2, "links_least": 32, "links_grid": 34, "seconds": 0.0}
+{"mazes": 100, "draws": 40, "known": 39, "misfits": 1, "other": 0, "links_least": 33, "links_grid": 34, "seconds": 0.1}
+{"mazes": 300, "draws": 40, "known": 40, "misfits": 0, "other": 0, "links_least": 34, "links_grid": 34, "seconds": 0.2}
+{"mazes": 2000, "draws": 40, "known": 40, "misfits": 0, "other": 0, "links_least": 34, "links_grid": 34, "seconds": 1.4}

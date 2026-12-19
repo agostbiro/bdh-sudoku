@@ -55,6 +55,11 @@ FREE, WALL, START, GOAL = 0, 1, 2, 3
 
 # The directions of a move, in the order of the search: up, right, down, left.
 DIRECTIONS = ((-1, 0), (0, 1), (1, 0), (0, -1))
+# The directions in the order of the cells that they enter: up, left, right, down. A search
+# with this order enters the free neighbor with the smallest number first. A model that
+# learned its moves from mazes and their ways has this order (`maze_answers.py`), and
+# `escape` with this order is the program of its comparison.
+CELL_ORDER = tuple(sorted(DIRECTIONS))
 
 # The number of rounds for which the model looks back for a write. See `parts.Search`. If the
 # last write of a move or of a step back is at the round s, `here` has the new place of the search
@@ -375,17 +380,20 @@ def draw(maze, path=None):
     return "\n".join("".join(line) for line in symbols)
 
 
-def escape(maze, events=None):
+def escape(maze, events=None, directions=DIRECTIONS):
     """Return the way from the start to the goal as a list of cells, or None if there is none.
 
     This is the search of the model as a normal program. `maze` is a grid (rows, columns) of
     tokens. If `events` is a list, the search adds each move to it as ("move", cell) and each
     step back as ("back", cell), in their order. The cell of a step back is the cell that the
-    search leaves.
+    search leaves. `directions` has the four directions in the order of the search: that
+    of the hand-written model, or another one (`CELL_ORDER`).
 
     The program finds the neighbors of a cell from its row and its column. It does not use the
-    table `neighbors` of the model.
+    table `neighbors` of the model. The order can be any iterable: the search reads it once
+    and keeps it, as it tries the directions again in each cell.
     """
+    directions = tuple(directions)
     maze = np.asarray(maze)
     if maze.ndim != 2:
         raise ValueError("The maze must be a grid of rows and columns.")
@@ -397,7 +405,7 @@ def escape(maze, events=None):
     entered = {way[0]}
     while tokens[way[-1]] != GOAL:
         row, column = divmod(way[-1], columns)
-        for down, right in DIRECTIONS:
+        for down, right in directions:
             if not (0 <= row + down < rows and 0 <= column + right < columns):
                 continue
             other = (row + down) * columns + column + right
@@ -518,7 +526,7 @@ def firing_events(cells, origin, y):
     return events[1:]
 
 
-def compare(fast, mazes, max_rounds=None, threads=None):
+def compare(fast, mazes, max_rounds=None, threads=None, directions=DIRECTIONS):
     """Run the model and the program `escape` on each maze. Return counts of their agreement
     (see `agreement`). `mazes` has the form (mazes, rows, columns)."""
     mazes = np.asarray(mazes)
@@ -527,21 +535,22 @@ def compare(fast, mazes, max_rounds=None, threads=None):
     def events_of(number):
         return model_events(fast, mazes[number], int(result.rounds[number]))
 
-    return agreement(mazes, result, events_of, max_rounds)
+    return agreement(mazes, result, events_of, max_rounds, directions)
 
 
-def agreement(mazes, result, events_of, max_rounds=None):
+def agreement(mazes, result, events_of, max_rounds=None, directions=DIRECTIONS):
     """Return counts of the agreement of some runs of a model with the program `escape`.
 
     `mazes` has the form (mazes, rows, columns). `result` has the `Walks` of the model for the
     mazes, and `max_rounds` is the limit of rounds of its runs. `events_of(number)` gives the
-    moves of the run of the maze `number`, in the form of the events of `escape`. The result is
-    a dictionary:
+    moves of the run of the maze `number`, in the form of the events of `escape`.
+    `directions` is the order of the directions of the program. The result is a dictionary:
 
     - `mazes`: the number of mazes, and `way_out`: how many have a way out for the program.
     - `stopped`: the runs of the model that stopped by themselves.
     - `same_answer`: the mazes where the model gives the answer of the program: the same cells
-      of the way, or no way with `failed`.
+      of the way, or no way with `failed`. The order of the cells of a way is no part of
+      this count: `same_moves` has it.
     - `same_moves`: the mazes where the model makes the moves of the program and takes back
       the same moves, in the same order.
     - numbers of the runs of the model: the rounds, the moves, the steps back, the largest
@@ -549,12 +558,12 @@ def agreement(mazes, result, events_of, max_rounds=None):
       ended counts with the rounds of the limit. A part is the mean of the mazes, and the part
       of a maze is the mean of its rounds.
     """
-    mazes = np.asarray(mazes)
+    mazes, directions = np.asarray(mazes), tuple(directions)
     rounds = np.where(result.rounds < 0, max_rounds or 0, result.rounds)
     way_out = same_answer = same_moves = 0
     for number, maze in enumerate(mazes):
         events = []
-        way = escape(maze, events)
+        way = escape(maze, events, directions)
         expected = np.zeros(maze.size, dtype=bool)
         if way is not None:
             expected[way] = True
