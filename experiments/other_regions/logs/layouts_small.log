@@ -1,0 +1,4 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python layouts.py size=small
+small size: each layout of 4 regions, with each of its answers
+{"answers": 288, "sets": 64, "boxes": 4, "regions": [[0, 1, 4, 5], [2, 3, 6, 7], [8, 9, 12, 13], [10, 11, 14, 15]]}
+totals {"layouts": 117, "no_answer": 8, "rules": 1, "sudoku": 1, "again": 0, "never": 0, "other": {"48": 2, "64": 6, "78": 12, "124": 40, "200": 2, "228": 18, "over": 28}}

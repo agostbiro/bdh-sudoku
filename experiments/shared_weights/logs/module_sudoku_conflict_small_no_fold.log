@@ -1,0 +1,5 @@
+sudoku, small size, Chain(name='conflict', inner=('empty_cell', 'no_place'), taught=('sound',), cost=0.001, steps=10000, method='shared', wide=(), reach=None, tight=(), alike=(), rest=None, fade=None, small=None, late=(), tries=None, loose=(), options=(), sites='digits', plain=('empty_cell',)), {'searches': 2000, 'random': 200000, 'few': 100000, 'spare': 4}, {'excite': False, 'fold': False, 'rate': 0.003, 'steps': 30000, 'cost': 0.0001, 'again': 1000}
+seed 0: sudoku conflict (shared): solved, 0 of 315483 examples wrong, 0 of 63059 test examples wrong, inner neurons in use: 48 of 48 no_place, 16 of 16 empty_cell, 0 repair cycles, 159.3 s, 3 trainings
+    {'seed': 0, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 1000, 'fits': False, 'stopped': 'the stage of sound'}
+    {'seed': 2000, 'fits': True, 'wrong': 0}

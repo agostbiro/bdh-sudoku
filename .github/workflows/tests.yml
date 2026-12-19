@@ -1,5 +1,10 @@
-# This workflow starts the tests for each pull request. The job does not use the dev container. It
-# uses the same Python version and the same locked packages in a new virtual environment.
+# This workflow starts the tests for each pull request. The jobs do not use the dev container.
+# They use the same Python version and the same locked packages in a new virtual environment.
+#
+# The tests run in parts, side by side: one job for each part (`--part` in `tests/conftest.py`).
+# Each test is in exactly one part. To change the number of the parts, change the list of
+# `part`, the value of `PARTS` and the number in the README: tests of `tests/test_parts.py`
+# compare the three.
 name: Tests
 
 on: pull_request
@@ -7,10 +12,19 @@ on: pull_request
 permissions:
   contents: read
 
+env:
+  PARTS: 16
+
 jobs:
-  tests:
+  parts:
+    name: part ${{ matrix.part }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      # A part that fails does not stop the other parts: the check shows each failure.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,4 +36,18 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - run: bash .devcontainer/install.sh
-      - run: python -m pytest
+      - run: python -m pytest --part="$PART/$PARTS"
+        env:
+          PART: ${{ matrix.part }}
+
+  # One check for all the tests, with the name that the one job had before: it is right if
+  # each part is right.
+  tests:
+    needs: parts
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = "success"
+        env:
+          RESULT: ${{ needs.parts.result }}

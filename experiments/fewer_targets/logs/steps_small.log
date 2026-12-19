@@ -1,0 +1,9 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python steps.py size=small counts=5,10,20,50,100,300,2000 draws=40
+small size, 3 rows, 4 columns, draws 40
+{"mazes": 5, "draws": 40, "rule": 0, "no_links": 33, "strays": 6, "other": 1, "needs_most": 75, "needs_grid": 12, "seconds": 0.0}
+{"mazes": 10, "draws": 40, "rule": 0, "no_links": 31, "strays": 7, "other": 2, "needs_most": 56, "needs_grid": 12, "seconds": 0.0}
+{"mazes": 20, "draws": 40, "rule": 0, "no_links": 29, "strays": 7, "other": 4, "needs_most": 40, "needs_grid": 12, "seconds": 0.1}
+{"mazes": 50, "draws": 40, "rule": 17, "no_links": 8, "strays": 10, "other": 5, "needs_most": 17, "needs_grid": 12, "seconds": 0.1}
+{"mazes": 100, "draws": 40, "rule": 38, "no_links": 1, "strays": 1, "other": 0, "needs_most": 12, "needs_grid": 12, "seconds": 0.1}
+{"mazes": 300, "draws": 40, "rule": 40, "no_links": 0, "strays": 0, "other": 0, "needs_most": 12, "needs_grid": 12, "seconds": 0.3}
+{"mazes": 2000, "draws": 40, "rule": 40, "no_links": 0, "strays": 0, "other": 0, "needs_most": 12, "needs_grid": 12, "seconds": 2.1}

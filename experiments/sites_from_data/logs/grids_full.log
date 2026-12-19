@@ -1,0 +1,8 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python grids.py size=full counts=100,250,500,1000,2000,4000 draws=40
+full size, 16 rows, 16 columns, draws 40
+{"mazes": 100, "draws": 40, "grid": 0, "failed": 40, "no_grid": 0, "other": 0, "rule": 0, "seconds": 0.3}
+{"mazes": 250, "draws": 40, "grid": 0, "failed": 40, "no_grid": 0, "other": 0, "rule": 0, "seconds": 1.0}
+{"mazes": 500, "draws": 40, "grid": 20, "failed": 17, "no_grid": 3, "other": 0, "rule": 20, "seconds": 8.4}
+{"mazes": 1000, "draws": 40, "grid": 40, "failed": 0, "no_grid": 0, "other": 0, "rule": 40, "seconds": 20.0}
+{"mazes": 2000, "draws": 40, "grid": 40, "failed": 0, "no_grid": 0, "other": 0, "rule": 40, "seconds": 40.3}
+{"mazes": 4000, "draws": 40, "grid": 40, "failed": 0, "no_grid": 0, "other": 0, "rule": 40, "seconds": 79.7}

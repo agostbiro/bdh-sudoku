@@ -1,0 +1,16 @@
+$ CUDA_VISIBLE_DEVICES= PYTHONPATH=../../src python searches.py log=count_full puzzles=20000 workers=24
+log count_full, 19955 puzzles, 45 left out, seed 0
+{"rule": "present", "check": {"puzzles": 19955, "guesses": 1141649, "backs": 1087032, "solved": 19955, "capped": 0}}
+{"rule": "hand", "check": {"puzzles": 19955, "guesses": 617069, "backs": 565560, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 0, "turn": 0, "cap": 4, "classes": 15, "check": {"puzzles": 19955, "guesses": 795962, "backs": 746283, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 0, "turn": 1, "cap": 4, "classes": 16, "check": {"puzzles": 19955, "guesses": 645565, "backs": 596448, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 0, "turn": 2, "cap": 4, "classes": 19, "check": {"puzzles": 19955, "guesses": 655248, "backs": 606212, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 0, "turn": 3, "cap": 4, "classes": 17, "check": {"puzzles": 19955, "guesses": 645009, "backs": 595859, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 1, "turn": 0, "cap": 4, "classes": 14, "check": {"puzzles": 19955, "guesses": 795172, "backs": 744826, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 1, "turn": 1, "cap": 4, "classes": 16, "check": {"puzzles": 19955, "guesses": 649246, "backs": 599973, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 1, "turn": 2, "cap": 4, "classes": 16, "check": {"puzzles": 19955, "guesses": 615963, "backs": 566079, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 1, "turn": 3, "cap": 4, "classes": 17, "check": {"puzzles": 19955, "guesses": 621261, "backs": 571942, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 2, "turn": 0, "cap": 4, "classes": 15, "check": {"puzzles": 19955, "guesses": 802219, "backs": 751316, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 2, "turn": 1, "cap": 4, "classes": 14, "check": {"puzzles": 19955, "guesses": 624612, "backs": 574711, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 2, "turn": 2, "cap": 4, "classes": 15, "check": {"puzzles": 19955, "guesses": 643822, "backs": 594676, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 2, "turn": 3, "cap": 4, "classes": 14, "check": {"puzzles": 19955, "guesses": 636273, "backs": 586392, "solved": 19955, "capped": 0}}

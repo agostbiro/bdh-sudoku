@@ -1,0 +1,8 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python steps.py size=full counts=100,250,500,1000,2000,4000 draws=40
+full size, 16 rows, 16 columns, draws 40
+{"mazes": 100, "draws": 40, "rule": 0, "no_links": 40, "strays": 0, "other": 0, "needs_most": 4646, "needs_grid": 256, "seconds": 2.6}
+{"mazes": 250, "draws": 40, "rule": 0, "no_links": 38, "strays": 2, "other": 0, "needs_most": 538, "needs_grid": 256, "seconds": 6.8}
+{"mazes": 500, "draws": 40, "rule": 20, "no_links": 8, "strays": 9, "other": 3, "needs_most": 261, "needs_grid": 256, "seconds": 14.1}
+{"mazes": 1000, "draws": 40, "rule": 40, "no_links": 0, "strays": 0, "other": 0, "needs_most": 256, "needs_grid": 256, "seconds": 21.9}
+{"mazes": 2000, "draws": 40, "rule": 40, "no_links": 0, "strays": 0, "other": 0, "needs_most": 256, "needs_grid": 256, "seconds": 44.7}
+{"mazes": 4000, "draws": 40, "rule": 40, "no_links": 0, "strays": 0, "other": 0, "needs_most": 256, "needs_grid": 256, "seconds": 85.7}

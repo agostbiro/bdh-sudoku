@@ -1,0 +1,8 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python causes.py size=full counts=5,10,15,20,30,50 draws=40
+full size, 50 variables, draws 40
+{"answers": 5, "draws": 40, "known": 0, "too_few": 37, "misfits": 3, "other_form": 0, "other": 0, "seconds": 0.3}
+{"answers": 10, "draws": 40, "known": 0, "too_few": 5, "misfits": 35, "other_form": 0, "other": 0, "seconds": 0.6}
+{"answers": 15, "draws": 40, "known": 38, "too_few": 0, "misfits": 2, "other_form": 0, "other": 0, "seconds": 1.0}
+{"answers": 20, "draws": 40, "known": 40, "too_few": 0, "misfits": 0, "other_form": 0, "other": 0, "seconds": 1.3}
+{"answers": 30, "draws": 40, "known": 40, "too_few": 0, "misfits": 0, "other_form": 0, "other": 0, "seconds": 1.8}
+{"answers": 50, "draws": 40, "known": 40, "too_few": 0, "misfits": 0, "other_form": 0, "other": 0, "seconds": 3.1}
