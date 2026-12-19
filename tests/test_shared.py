@@ -15,8 +15,10 @@ import numpy as np
 import pytest
 import torch
 from made_up import random_clues, random_solutions
+from test_choice import small_puzzles
+from test_relayed import made_up_rule, plain_events
 
-from bdh_sudoku.backtracking import circuit, kernel, maze, sat, shared
+from bdh_sudoku.backtracking import circuit, kernel, maze, relayed, sat, shared
 from bdh_sudoku.backtracking.fast import FastKernel, reference_checksums
 from bdh_sudoku.backtracking.fast import solve as solve_alone
 from bdh_sudoku.backtracking.search import search
@@ -800,6 +802,65 @@ def test_the_script_writes_the_summary(tmp_path, monkeypatch):
         monkeypatch.setattr("sys.argv", ["shared", *wrong])
         with pytest.raises(SystemExit):
             shared.main()
+    assert "sample" not in summary
+
+    # With `--sample`, the comparison runs a random part of the problems of each set.
+    seen = {}
+    for name in ("compare_puzzles", "compare_mazes", "compare_formulas"):
+        real = getattr(shared, name)
+
+        def record(*given, name=name, real=real):
+            # The problems come after the kernels: `compare_puzzles` has two kernels.
+            seen.setdefault(name, []).append(given[2 if name == "compare_puzzles" else 1])
+            return real(*given)
+
+        monkeypatch.setattr(shared, name, record)
+    more = ["--sample", "0.4", "--summary-file", "sample.json"]
+    monkeypatch.setattr("sys.argv", ["shared", *arguments, *more])
+    shared.main()
+    part = json.loads((tmp_path / "sample.json").read_text())
+    assert part["sample"] == {
+        "share": 0.4,
+        "seed": shared.SAMPLE_SEED,
+        "puzzles": 20,
+        "mazes": [30, 30],
+        "formulas": [30, 30],
+    }
+    sudoku = part["sudoku"]
+    assert sudoku["puzzles"] == sudoku["solved"] == sudoku["same_as_alone"] == 8
+    assert sudoku["compared_guesses"] == sudoku["same_guesses"] == 5
+    for some in part["mazes"]["sets"]:
+        assert some["mazes"] == some["stopped"] == some["same_moves"] == 12
+    for some in part["formulas"]["sets"]:
+        assert some["formulas"] == some["stopped"] == some["same_guesses"] == 12
+    # The problems are those of the draw of `sample`, and each set has its own draw.
+    chosen = shared.sample(20, 0.4, 0)
+    assert len(seen["compare_puzzles"]) == 1 and len(chosen) == 8
+    assert np.array_equal(seen["compare_puzzles"][0], np.asarray(clues)[chosen])
+    grids = maze.random_mazes(30, 3, 4, maze.SEED)[shared.sample(30, 0.4, 1)]
+    assert np.array_equal(seen["compare_mazes"][0], np.stack([maze.fit(g, 4, 5) for g in grids]))
+    formulas = sat.random_formulas(30, 4, 6, 14, sat.SEED)
+    assert seen["compare_formulas"][0] == [formulas[one] for one in shared.sample(30, 0.4, 3)]
+    assert shared.sample(30, 0.4, 1).tolist() != shared.sample(30, 0.4, 2).tolist()
+    for wrong in (["--sample", "0"], ["--sample", "1.5"], ["--sample", "-0.1"]):
+        monkeypatch.setattr("sys.argv", ["shared", *wrong])
+        with pytest.raises(SystemExit):
+            shared.main()
+
+
+def test_a_random_sample_of_a_set():
+    assert shared.sample(7, None, 0).tolist() == list(range(7))
+    some = shared.sample(1000, 0.05, 3)
+    assert len(some) == len(set(some.tolist())) == 50
+    assert (np.diff(some) > 0).all() and 0 <= some[0] and some[-1] < 1000
+    # A draw is the same in each run, and each set has its own draw.
+    assert some.tolist() == shared.sample(1000, 0.05, 3).tolist()
+    assert some.tolist() != shared.sample(1000, 0.05, 4).tolist()
+    # A sample has one problem or more, and the share 1 gives each problem.
+    assert len(shared.sample(3, 0.05, 0)) == 1
+    assert shared.sample(9, 1, 0).tolist() == list(range(9))
+    # The sample is spread over the set: it is not the first problems.
+    assert some[-1] > 900 and some[0] < 100
 
 
 def test_the_texts_of_the_notebook(small, monkeypatch):
@@ -955,3 +1016,85 @@ def test_the_texts_of_the_notebook(small, monkeypatch):
     activity = report.activity_text(summary)
     assert "- Sudoku: x > 0 for 5.0% of the neurons and y > 0 for 1.0%." in activity
     assert "- Mazes of 15 by 15, corridors:" in activity and activity.count("\n") == 4
+
+
+def test_a_model_whose_sudoku_has_the_net_of_a_guess():
+    # The Sudoku of such a model chooses its guess with the neurons of `relayed.py`, and
+    # the search of the three tasks waits 3 rounds longer for a rest.
+    sizes = (3, 4, 5, 8)
+    form = relayed.Form(3, 6, 7)
+    rule = made_up_rule(2, 2, 4, 5, 3)
+    plain = FastKernel(shared.build(*sizes, order=2))
+    empty = FastKernel(shared.build(*sizes, order=2, form=form))
+    scored = FastKernel(shared.build(*sizes, order=2, form=form, score=rule))
+    assert shared.sizes(empty.model) == shared.sizes(plain.model) == shared.Sizes(2, *sizes)
+    assert empty.model.count == scored.model.count > plain.model.count
+    assert relayed.form_of(empty.model.groups) is None
+    groups = empty.model.groups
+    groups = {name[7:]: numbers for name, numbers in groups.items() if name[:7] == "sudoku."}
+    assert relayed.form_of(groups) == form
+    assert "two_up" not in groups and "pick_pair" not in groups
+    # Each group of the Sudoku has a role: that of `relayed.py` for a group of the net.
+    assert all(name in relayed.ROLES for name in groups if name not in ("start", "on"))
+    others = [name for name in empty.model.groups if name[:7] != "sudoku."]
+    assert all(name in shared.ROLES for name in others)
+    for name in empty.model.groups:
+        role = shared.role_of(empty.model, name)
+        net = name[:7] == "sudoku." and name[7:] in relayed.ROLES
+        assert role == (relayed.ROLES[name[7:]] if net else shared.ROLES[name])
+    assert shared.role_of(plain.model, "sudoku.branch") == shared.ROLES["sudoku.branch"]
+    assert shared.role_of(empty.model, "sudoku.branch") != shared.ROLES["sudoku.branch"]
+    # The table of the groups of a report has the groups of the net, with their roles.
+    from bdh_sudoku.backtracking import shared_report as report
+
+    table = report.groups_table(empty.model, ("Sudoku",))
+    count, role = groups["count_cause"].size, relayed.ROLES["count_cause"]
+    assert f"| `sudoku.count_cause` | {count:,} | Sudoku | {role} |" in table
+    assert f"| Sudoku | {relayed.ROLES['branch']} |" in table
+    assert "`sudoku.two_up`" in report.groups_table(plain.model, ("Sudoku",))
+    waits = [fast.model.groups["activity"].size for fast in (plain, empty, scored)]
+    assert waits == [shared.WINDOW, shared.WINDOW + relayed.MORE, shared.WINDOW + relayed.MORE]
+    assert circuit.WINDOW == shared.WINDOW
+    # With a score and no form, the model has the neurons that the score needs.
+    tight = shared.build(*sizes, order=2, score=rule)
+    assert tight.count < scored.model.count and tight.groups["activity"].size == waits[1]
+    with pytest.raises(ValueError, match="is a rule of `relayed.py`"):
+        shared.build(*sizes, order=2, score=object())
+    # The maze and SAT: the same answers and the same moves and guesses as in the model
+    # with the other rule of a guess, and 3 rounds more for each rest of the search.
+    mazes = maze.random_mazes(80, 3, 4, seed=31)
+    formulas = sat.mixed_formulas(40, 5, 0, 8, seed=32)
+    formulas += sat.random_formulas(40, 5, 4, 8, seed=33)
+    walked, answered = shared.walk(plain, mazes, LIMIT), shared.answer(plain, formulas, LIMIT)
+    for fast in (empty, scored):
+        counts = shared.compare_mazes(fast, mazes, LIMIT)
+        assert counts["stopped"] == counts["same_answer"] == counts["same_moves"] == 80
+        mine = shared.walk(fast, mazes, LIMIT)
+        for name in ("path", "done", "failed", "moves", "backs"):
+            assert np.array_equal(getattr(mine, name), getattr(walked, name)), name
+        more = mine.rounds - walked.rounds
+        assert (more > 0).all() and (more % relayed.MORE == 0).all()
+        counts = shared.compare_formulas(fast, formulas, LIMIT)
+        assert counts["stopped"] == counts["same_answer"] == counts["same_guesses"] == 80
+        mine = shared.answer(fast, formulas, LIMIT)
+        for name in ("values", "done", "failed", "guesses", "backs"):
+            assert np.array_equal(getattr(mine, name), getattr(answered, name)), name
+        more = mine.rounds - answered.rounds
+        assert (more > 0).all() and (more % relayed.MORE == 0).all()
+    assert walked.moves.sum() > 80 and answered.guesses.sum() > 20
+    # Sudoku: the guesses of the plain search with the rule, guess by guess. With no score,
+    # the rule is the one with no weight: the first open candidate.
+    puzzles = small_puzzles(60, seed=34)
+    for fast, which in ((empty, relayed.flat(rule.graph)), (scored, rule)):
+        result = shared.solve(fast, puzzles, LIMIT)
+        assert (result.rounds > 0).all() and result.pushes.sum() > 60
+        for number, puzzle in enumerate(puzzles):
+            events, full = plain_events(puzzle, 2, which)
+            assert shared.sudoku_events(fast, puzzle, int(result.rounds[number])) == events
+            assert result.done[number] == full and result.failed[number] == (not full)
+    # The neurons of the net are silent in a run of another task.
+    names = ("count_cause", "mark", "pick", "relay")
+    net = np.concatenate([np.ravel(groups[name]) for name in names])
+    for text in (shared.maze_text(mazes[0]), shared.formula_text(formulas[0])):
+        outputs, _ = scored.record(shared.tokens_of(text), 300, net)
+        assert not outputs.any()

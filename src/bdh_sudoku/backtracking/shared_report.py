@@ -173,7 +173,8 @@ def groups_table(model, parts=PARTS[:2]):
     rows = []
     for name, numbers in model.groups.items():
         if part_of(name) in parts:
-            rows.append((f"`{name}`", f"{numbers.size:,}", part_of(name), shared.ROLES[name]))
+            role = shared.role_of(model, name)
+            rows.append((f"`{name}`", f"{numbers.size:,}", part_of(name), role))
     return _table(("Group", "Neurons", "Part", "Role"), rows)
 
 

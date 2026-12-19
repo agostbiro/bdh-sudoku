@@ -1,0 +1,7 @@
+$ CUDA_VISIBLE_DEVICES= PYTHONPATH=../../src python searches.py log=train_full_near puzzles=20000 turns=last workers=40
+log train_full_near, 19955 puzzles, 45 left out, seed 0
+{"rule": "present", "check": {"puzzles": 19955, "guesses": 1141649, "backs": 1087032, "solved": 19955, "capped": 0}}
+{"rule": "hand", "check": {"puzzles": 19955, "guesses": 617069, "backs": 565560, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 0, "turn": 2, "marks": 26, "levels": 15, "check": {"puzzles": 19955, "guesses": 624949, "backs": 577478, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 1, "turn": 2, "marks": 28, "levels": 15, "check": {"puzzles": 19955, "guesses": 632331, "backs": 584944, "solved": 19955, "capped": 0}}
+{"rule": "turn", "seed": 2, "turn": 2, "marks": 27, "levels": 15, "check": {"puzzles": 19955, "guesses": 604171, "backs": 556873, "solved": 19955, "capped": 0}}

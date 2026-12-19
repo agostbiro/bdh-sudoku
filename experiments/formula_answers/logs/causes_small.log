@@ -1,0 +1,10 @@
+$ OMP_NUM_THREADS=1 PYTHONPATH=../../src python causes.py size=small counts=1,2,4,6,8,10,15,20 draws=40
+small size, 5 variables, draws 40
+{"answers": 1, "draws": 40, "known": 0, "too_few": 40, "misfits": 0, "other_form": 0, "other": 0, "seconds": 0.0}
+{"answers": 2, "draws": 40, "known": 0, "too_few": 39, "misfits": 1, "other_form": 0, "other": 0, "seconds": 0.0}
+{"answers": 4, "draws": 40, "known": 0, "too_few": 20, "misfits": 17, "other_form": 3, "other": 0, "seconds": 0.0}
+{"answers": 6, "draws": 40, "known": 20, "too_few": 2, "misfits": 14, "other_form": 4, "other": 0, "seconds": 0.0}
+{"answers": 8, "draws": 40, "known": 35, "too_few": 1, "misfits": 3, "other_form": 1, "other": 0, "seconds": 0.0}
+{"answers": 10, "draws": 40, "known": 39, "too_few": 0, "misfits": 1, "other_form": 0, "other": 0, "seconds": 0.0}
+{"answers": 15, "draws": 40, "known": 40, "too_few": 0, "misfits": 0, "other_form": 0, "other": 0, "seconds": 0.1}
+{"answers": 20, "draws": 40, "known": 40, "too_few": 0, "misfits": 0, "other_form": 0, "other": 0, "seconds": 0.1}
